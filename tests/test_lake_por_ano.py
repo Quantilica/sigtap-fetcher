@@ -447,7 +447,10 @@ def test_competencia_regerada_sem_layout_mantem_as_linhas_da_versao_anterior(
 # --- ano sem origem: o arquivo sai ----------------------------------------------
 
 
-def test_ano_cujo_unico_zip_saiu_do_bruto_perde_o_arquivo(tmp_path: Path) -> None:
+def test_ano_cujo_unico_zip_saiu_do_bruto_perde_o_arquivo_com_prune_explicito(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     saindo = _zip_do_mes(raw, "202512", {"tb_x": (_L2, "09ZZ\n")})
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
@@ -460,6 +463,53 @@ def test_ano_cujo_unico_zip_saiu_do_bruto_perde_o_arquivo(tmp_path: Path) -> Non
     assert res.errors == []
     assert not _arquivo(lake, "tb_x", 2025).exists()
     assert _arquivo(lake, "tb_x", 2026).is_file()
+
+
+def test_ano_sem_zip_no_bruto_e_mantido_e_avisado_por_padrao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Bruto parcialmente visível (um ano faltando): o lake não perde o ano."""
+    monkeypatch.delenv("SIGTAP_LAKE_PRUNE", raising=False)
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    saindo = _zip_do_mes(
+        raw, "202512", {"tb_x": (_L2, "09ZZ\n"), "tb_y": (_L2, "08YY\n")}
+    )
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    converter.convert(raw, lake)
+    antes = pl.read_parquet(_arquivo(lake, "tb_x", 2025), hive_partitioning=False)
+
+    saindo.unlink()
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        res = converter.convert(raw, lake)
+
+    assert res.errors == []
+    assert _arquivo(lake, "tb_x", 2025).is_file()
+    assert _arquivo(lake, "tb_y", 2025).is_file()
+    depois = pl.read_parquet(_arquivo(lake, "tb_x", 2025), hive_partitioning=False)
+    assert depois.equals(antes)
+    avisos = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(avisos) == 1
+    assert "tb_x/ano=2025" in avisos[0] and "tb_y/ano=2025" in avisos[0]
+    assert "SIGTAP_LAKE_PRUNE" in avisos[0]
+
+
+def test_prune_explicito_apaga_o_ano_sem_zip_no_bruto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    saindo = _zip_do_mes(raw, "202512", {"tb_x": (_L2, "09ZZ\n")})
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    converter.convert(raw, lake)
+
+    saindo.unlink()
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        res = converter.convert(raw, lake)
+
+    assert res.errors == []
+    assert not _arquivo(lake, "tb_x", 2025).exists()
+    assert _arquivo(lake, "tb_x", 2026).is_file()
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
 
 
 def test_bruto_sem_nenhum_zip_nao_apaga_o_lake(tmp_path: Path) -> None:
@@ -852,7 +902,9 @@ def test_zip_ilegivel_sobre_entrada_sem_nulos_por_membro_falha_dizendo_a_causa(
     assert sorted(df["mes"].to_list()) == ["01", "02"]
 
 
-def test_nome_fora_do_padrao_no_bruto_nao_apaga_arquivo_de_ano(tmp_path: Path) -> None:
+def test_nome_fora_do_padrao_no_bruto_nao_apaga_arquivo_de_ano(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     saindo = _zip_do_mes(raw, "202512", {"tb_x": (_L2, "09ZZ\n")})
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
@@ -864,7 +916,8 @@ def test_nome_fora_do_padrao_no_bruto_nao_apaga_arquivo_de_ano(tmp_path: Path) -
 
     assert len(res.errors) == 1 and "improviso.zip" in res.errors[0]
     assert _arquivo(lake, "tb_x", 2025).is_file()  # nao apagado
-    # Corrigido o nome, a rodada seguinte apaga o ano sem origem.
+    # Corrigido o nome, a rodada seguinte apaga o ano sem origem (com a opção).
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     (raw / "tabelas" / "improviso.zip").unlink()
     assert converter.convert(raw, lake, datasets=["tb_x"]).errors == []
     assert not _arquivo(lake, "tb_x", 2025).exists()

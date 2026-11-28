@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,10 @@ from typing import Any
 from quantilica.core.ftp import FtpClient
 
 from .constants import COMPETENCIA_RE, FTP_DIR, FTP_HOST
+
+logger = logging.getLogger(__name__)
+
+_EXEMPLOS = 5
 
 _LIST_RE = re.compile(
     r"^\S+\s+\d+\s+\S+\s+\S+\s+(?P<size>\d+)\s+"
@@ -70,11 +75,21 @@ class SigtapClient:
         """List all TabelaUnificada archives on FTP server."""
         entries = self.client.list_files(self.ftp_dir)
         results: list[dict[str, Any]] = []
+        sem_padrao: list[str] = []
         for item in entries:
             if item.get("is_dir"):
                 continue
             name = str(item.get("name", ""))
             match = COMPETENCIA_RE.match(name)
+            if not match:
+                # Se a fonte mudar o padrão do nome, a listagem esvaziaria em
+                # silêncio: guarda o que parece uma tabela (ZIP ou nome da
+                # Tabela Unificada) e não casou.
+                if name.lower().endswith(".zip") or name.lower().startswith(
+                    "tabelaunificada"
+                ):
+                    sem_padrao.append(name)
+                continue
             if match:
                 comp = match.group("competencia")
                 ver = int(match.group("version") or 0)
@@ -94,6 +109,16 @@ class SigtapClient:
                         "path": item.get("full_path") or f"{self.ftp_dir}/{name}",
                     }
                 )
+        if sem_padrao:
+            logger.warning(
+                "sigtap: %d arquivo(s) listado(s) em %s fora do padrão de nome "
+                "TabelaUnificada_AAAAMM[_vNNN][@carimbo][.zip] e ignorado(s) "
+                "(%d reconhecido(s)); a fonte mudou o nome? Exemplos: %s",
+                len(sem_padrao),
+                self.ftp_dir,
+                len(results),
+                ", ".join(sorted(sem_padrao)[:_EXEMPLOS]),
+            )
         return results
 
     def download_file(self, remote_filename: str, destination: Path) -> Path:

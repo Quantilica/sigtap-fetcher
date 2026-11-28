@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from unittest.mock import MagicMock
 
 from sigtap_fetcher.client import SigtapClient, parse_list_line
@@ -49,6 +50,43 @@ def test_list_remote_files() -> None:
     assert files[2]["competencia"] == "201605"
     assert files[2]["version"] == 2
     assert files[0]["path"].endswith("TabelaUnificada_200801.zip")
+
+
+def _item(nome: str) -> dict:
+    return {"name": nome, "is_dir": False, "full_path": f"/pub/{nome}"}
+
+
+def test_nomes_fora_do_padrao_sao_avisados_com_contagem_e_exemplos(
+    caplog,
+) -> None:
+    """Se a fonte mudar o padrão do nome, a listagem vazia não passa em silêncio."""
+    mock_ftp = MagicMock()
+    mock_ftp.list_files.return_value = [
+        _item(f"SIGTAP_2026{m:02d}.zip") for m in range(1, 8)
+    ] + [_item("TabelaUnificada_2026-05.zip"), _item("leiame.pdf")]
+
+    with caplog.at_level(logging.WARNING, logger="sigtap_fetcher.client"):
+        files = SigtapClient(client=mock_ftp).list_remote_files()
+
+    assert files == []
+    avisos = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(avisos) == 1
+    assert "8 arquivo(s)" in avisos[0]  # o PDF não conta
+    assert "SIGTAP_202601.zip" in avisos[0]
+    assert "leiame.pdf" not in avisos[0]
+    assert "SIGTAP_202607.zip" not in avisos[0]  # só os primeiros exemplos
+
+
+def test_listagem_normal_nao_avisa(caplog) -> None:
+    mock_ftp = MagicMock()
+    mock_ftp.list_files.return_value = [
+        _item("TabelaUnificada_202610_v2610231231.zip"),
+        _item("leiame.pdf"),
+    ]
+    with caplog.at_level(logging.WARNING, logger="sigtap_fetcher.client"):
+        files = SigtapClient(client=mock_ftp).list_remote_files()
+    assert len(files) == 1
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 def test_parse_list_line_size_and_dates() -> None:

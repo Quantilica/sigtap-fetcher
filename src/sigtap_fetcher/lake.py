@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import zipfile
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -320,6 +321,14 @@ def _entradas(arquivo: Path) -> dict[str, dict[str, Any]]:
     return {k: v for k, v in membros.items() if isinstance(v, dict)}
 
 
+ENV_PRUNE = "SIGTAP_LAKE_PRUNE"
+
+
+def _prune_explicito() -> bool:
+    """Opção explícita de apagar arquivos de ano sem ZIP de origem no bruto."""
+    return os.environ.get(ENV_PRUNE, "").strip().lower() in {"1", "true", "yes", "sim"}
+
+
 class _Conversao:
     """Uma execucao de ``convert``: escritores por tabela e caches da rodada."""
 
@@ -393,12 +402,17 @@ class _Conversao:
         )
 
     def sem_origem(self, anos_do_bruto: set[int], alvos: set[str] | None) -> None:
-        """Apaga o arquivo de um ano em que nenhum ZIP do bruto resta.
+        """Trata o arquivo de um ano em que nenhum ZIP do bruto resta.
 
-        Sem ZIP nenhum no bruto (montagem fora do ar, pasta vazia) nada e apagado.
+        O bruto é um acervo que não apaga versão, então ZIP ausente costuma ser
+        montagem parcial ou lenta, não retirada da fonte, e não há como o conversor
+        distinguir as duas coisas. Por isso, por padrão, o arquivo é MANTIDO e a
+        lista do que sairia vai num WARNING; só ``SIGTAP_LAKE_PRUNE=1`` (opção
+        explícita) o apaga. Sem ZIP nenhum no bruto nada é apagado, nem avisado.
         """
         if not anos_do_bruto:
             return
+        sem_zip: list[tuple[str, int]] = []
         for tabela in sorted(alvos) if alvos is not None else self._tabelas_do_lake():
             base = self.writer(tabela).dataset_dir
             for pasta in sorted(base.glob("ano=*")) if base.is_dir() else []:
@@ -406,8 +420,23 @@ class _Conversao:
                     ano = int(pasta.name.split("=", 1)[1])
                 except ValueError:
                     continue
-                if ano not in anos_do_bruto:
-                    self._remover(tabela, ano)
+                if ano not in anos_do_bruto and _entradas(self.arquivo(tabela, ano)):
+                    sem_zip.append((tabela, ano))
+        if not sem_zip:
+            return
+        if not _prune_explicito():
+            lista = ", ".join(f"{t}/ano={a}" for t, a in sem_zip)
+            logger.warning(
+                "sigtap: %d arquivo(s) do lake sem ZIP de origem no bruto foram "
+                "MANTIDOS (bruto parcial ou fora do ar?): %s. Para apagá-los, "
+                "rode o convert com %s=1.",
+                len(sem_zip),
+                lista,
+                ENV_PRUNE,
+            )
+            return
+        for tabela, ano in sem_zip:
+            self._remover(tabela, ano)
 
     def _remover(self, tabela: str, ano: int) -> None:
         """Apaga o arquivo do ano de uma tabela, se for um arquivo de grupo."""
