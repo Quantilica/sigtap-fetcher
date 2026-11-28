@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from quantilica.core.exceptions import FetchError
 from quantilica.core.ftp import FtpClient
 
 from .constants import COMPETENCIA_RE, FTP_DIR, FTP_HOST
@@ -83,11 +84,9 @@ class SigtapClient:
             match = COMPETENCIA_RE.match(name)
             if not match:
                 # Se a fonte mudar o padrão do nome, a listagem esvaziaria em
-                # silêncio: guarda o que parece uma tabela (ZIP ou nome da
-                # Tabela Unificada) e não casou.
-                if name.lower().endswith(".zip") or name.lower().startswith(
-                    "tabelaunificada"
-                ):
+                # silêncio: guarda o que traz o prefixo da Tabela Unificada e não
+                # casou (outros ZIPs da pasta, como o mapeamento TUSS, não contam).
+                if name.lower().startswith("tabelaunificada"):
                     sem_padrao.append(name)
                 continue
             if match:
@@ -109,6 +108,14 @@ class SigtapClient:
                         "path": item.get("full_path") or f"{self.ftp_dir}/{name}",
                     }
                 )
+        if sem_padrao and not results:
+            raise FetchError(
+                f"sigtap: nenhum arquivo de {self.ftp_dir} casa o padrão de nome "
+                "TabelaUnificada_AAAAMM[_vNNN][@carimbo][.zip], mas "
+                f"{len(sem_padrao)} trazem o prefixo TabelaUnificada "
+                f"({', '.join(sorted(sem_padrao)[:_EXEMPLOS])}): a fonte mudou o "
+                "nome dos arquivos?"
+            )
         if sem_padrao:
             logger.warning(
                 "sigtap: %d arquivo(s) listado(s) em %s fora do padrão de nome "

@@ -190,7 +190,10 @@ def test_coluna_nova_no_meio_do_ano_nao_abre_os_zips_em_dia(
     assert converter.convert(raw, lake, datasets=["tb_x"]).skipped == 3
 
 
-def test_zip_que_sai_do_bruto_sai_do_arquivo_do_ano(tmp_path: Path) -> None:
+def test_zip_que_sai_do_bruto_sai_do_arquivo_do_ano_com_prune_explicito(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
@@ -512,7 +515,10 @@ def test_prune_explicito_apaga_o_ano_sem_zip_no_bruto(
     assert not [r for r in caplog.records if r.levelname == "WARNING"]
 
 
-def test_bruto_sem_nenhum_zip_nao_apaga_o_lake(tmp_path: Path) -> None:
+def test_bruto_sem_nenhum_zip_nao_apaga_o_lake(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")  # a trava é a do bruto vazio
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     converter.convert(raw, lake)
@@ -811,8 +817,12 @@ def test_force_preservando_membro_guarda_nulos_so_das_colunas_dele(
 
 
 def test_coluna_so_de_membro_removido_sai_do_esquema(
-    tmp_path: Path, aberturas: list[str], decodificados: list[str]
+    tmp_path: Path,
+    aberturas: list[str],
+    decodificados: list[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L3, "02BBcc\n")})
@@ -856,7 +866,10 @@ def test_membro_novo_sem_coluna_que_o_mantido_tem_recebe_nulo(tmp_path: Path) ->
     assert "co_c" not in entradas["02"]["null_counts"]  # a coluna nao era dele
 
 
-def test_tipo_de_membro_removido_nao_conflita_com_o_novo(tmp_path: Path) -> None:
+def test_tipo_de_membro_removido_nao_conflita_com_o_novo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     numerico = "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,NUMBER\n"
     saindo = _zip_do_mes(raw, "202601", {"tb_x": (numerico, "01\n")})
@@ -906,6 +919,7 @@ def test_nome_fora_do_padrao_no_bruto_nao_apaga_arquivo_de_ano(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     raw, lake = tmp_path / "raw", tmp_path / "lake"
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")  # a trava é a do nome fora do padrão
     saindo = _zip_do_mes(raw, "202512", {"tb_x": (_L2, "09ZZ\n")})
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     converter.convert(raw, lake)
@@ -917,7 +931,105 @@ def test_nome_fora_do_padrao_no_bruto_nao_apaga_arquivo_de_ano(
     assert len(res.errors) == 1 and "improviso.zip" in res.errors[0]
     assert _arquivo(lake, "tb_x", 2025).is_file()  # nao apagado
     # Corrigido o nome, a rodada seguinte apaga o ano sem origem (com a opção).
-    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
     (raw / "tabelas" / "improviso.zip").unlink()
     assert converter.convert(raw, lake, datasets=["tb_x"]).errors == []
     assert not _arquivo(lake, "tb_x", 2025).exists()
+
+
+# --- competência que some de um ano ainda visível: mantida e avisada --------------
+
+
+def _avisos(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_mes_que_some_de_um_ano_visivel_e_mantido_e_avisado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("SIGTAP_LAKE_PRUNE", raising=False)
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    converter.convert(raw, lake)
+    saindo.unlink()
+    # outro mês muda: o arquivo do ano é reescrito e o mês ausente tem de sobreviver
+    _zip_do_mes(raw, "202603", {"tb_x": (_L2, "03CC\n")})
+
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        res = converter.convert(raw, lake)
+
+    assert res.errors == []
+    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    assert sorted(df["mes"].to_list()) == ["01", "02", "03"]  # sem duplicar
+    assert df.filter(pl.col("mes") == "02")["co_b"].to_list() == ["BB"]
+    avisos = _avisos(caplog)
+    assert len(avisos) == 1 and "202602" in avisos[0]
+    assert "SIGTAP_LAKE_PRUNE" in avisos[0]
+
+    # o ZIP volta: o membro mantido vira o do ZIP, sem duplicar a competência
+    _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    assert converter.convert(raw, lake).errors == []
+    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    assert sorted(df["mes"].to_list()) == ["01", "02", "03"]
+
+
+def test_mes_ausente_e_removido_so_com_prune_explicito(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    converter.convert(raw, lake)
+    saindo.unlink()
+
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        res = converter.convert(raw, lake)
+
+    assert res.errors == []
+    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    assert df["mes"].to_list() == ["01"]
+    assert _avisos(caplog) == []
+
+
+def test_zip_substituido_por_outra_versao_do_mesmo_mes_sai_sem_duplicar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("SIGTAP_LAKE_PRUNE", raising=False)
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    velho = _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    converter.convert(raw, lake)
+
+    velho.unlink()  # a versão nova do mesmo mês tem outro carimbo
+    novo = raw / "tabelas" / "TabelaUnificada_202601@20261201.zip"
+    _zip(novo, {"tb_x": (_L2, "01ZZ\n")})
+    _sidecars(raw)
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        res = converter.convert(raw, lake)
+
+    assert res.errors == []
+    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    assert df["mes"].to_list() == ["01"] and df["co_a"].to_list() == ["01"]
+    assert df["co_b"].to_list() == ["ZZ"]
+    assert _avisos(caplog) == []
+
+
+def test_aviso_de_nome_fora_do_padrao_nao_manda_rodar_com_prune(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    saindo = _zip_do_mes(raw, "202512", {"tb_x": (_L2, "09ZZ\n")})
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    converter.convert(raw, lake)
+
+    saindo.unlink()
+    (raw / "tabelas" / "improviso.zip").write_bytes(b"x")
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        converter.convert(raw, lake, datasets=["tb_x"])
+
+    avisos = [a for a in _avisos(caplog) if "MANTIDO" in a]
+    assert len(avisos) == 1
+    assert "nome fora do padrão" in avisos[0] and "tb_x/ano=2025" in avisos[0]
+    assert "SIGTAP_LAKE_PRUNE" not in avisos[0]
+    assert _arquivo(lake, "tb_x", 2025).is_file()

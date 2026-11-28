@@ -345,6 +345,10 @@ class _Conversao:
         # Falso quando ha ZIP de nome fora do padrao: nao se sabe de que ano ele e,
         # e o arquivo de um ano pode ser dele.
         self.pode_apagar = pode_apagar
+        # Remoção por ausência de ZIP só com a opção explícita (e sem nome ruim).
+        self.apagar_ausentes = pode_apagar and _prune_explicito()
+        # Competências (ano, mês) mantidas no arquivo do ano sem ZIP no bruto.
+        self.mantidas: set[tuple[int, str]] = set()
         self.zip_comps = zip_comps
         self.writers: dict[str, LakeWriter] = {}
         self.emprestados: dict[tuple[str, str], list[FixedField] | None] = {}
@@ -424,8 +428,17 @@ class _Conversao:
                     sem_zip.append((tabela, ano))
         if not sem_zip:
             return
-        if not _prune_explicito():
-            lista = ", ".join(f"{t}/ano={a}" for t, a in sem_zip)
+        lista = ", ".join(f"{t}/ano={a}" for t, a in sem_zip)
+        if not self.pode_apagar:
+            logger.warning(
+                "sigtap: %d arquivo(s) do lake sem ZIP de origem no bruto foram "
+                "MANTIDOS porque há ZIP com nome fora do padrão no bruto (não se "
+                "sabe de que ano ele é): %s. Corrija ou remova o nome do ZIP.",
+                len(sem_zip),
+                lista,
+            )
+            return
+        if not self.apagar_ausentes:
             logger.warning(
                 "sigtap: %d arquivo(s) do lake sem ZIP de origem no bruto foram "
                 "MANTIDOS (bruto parcial ou fora do ar?): %s. Para apagá-los, "
@@ -437,6 +450,58 @@ class _Conversao:
             return
         for tabela, ano in sem_zip:
             self._remover(tabela, ano)
+
+    def avisar_mantidas(self) -> None:
+        """Um WARNING com as competências mantidas no arquivo do ano sem ZIP."""
+        if not self.mantidas:
+            return
+        lista = ", ".join(f"{a}{m}" for a, m in sorted(self.mantidas))
+        motivo = (
+            f"Para removê-las, rode o convert com {ENV_PRUNE}=1."
+            if self.pode_apagar
+            else "Há ZIP com nome fora do padrão no bruto: corrija ou remova o nome."
+        )
+        logger.warning(
+            "sigtap: %d competência(s) sem ZIP no bruto foram MANTIDAS nos arquivos "
+            "do ano (bruto parcial ou fora do ar?): %s. %s",
+            len(self.mantidas),
+            lista,
+            motivo,
+        )
+
+    def _manter_ausentes(
+        self,
+        ano: int,
+        zips: list[_Zip],
+        entradas: dict[str, dict[str, Any]],
+        membros: list[_Membro],
+    ) -> None:
+        """Mantém no arquivo do ano a competência cujo ZIP sumiu do bruto.
+
+        Uma entrada do arquivo cujo ZIP não está mais no bruto vale como
+        *substituída* (o mês tem outro ZIP, de outra versão ou carimbo: sai, como
+        sempre) ou como *ausente* (nenhum ZIP do mês). A ausente é mantida, como um
+        membro preservado, salvo com ``SIGTAP_LAKE_PRUNE=1``.
+        """
+        if self.apagar_ausentes or not zips:
+            return
+        presentes = {z.key for z in zips}
+        meses = {z.comp[4:6] for z in zips}
+        usadas = {
+            m.entrada["chave"]
+            for m in membros
+            if m.tipo == "preservado" and m.entrada is not None
+        }
+        pasta = zips[0].path.parent
+        for chave, entrada in entradas.items():
+            mes = entrada.get("mes")
+            if chave in presentes or chave in usadas or not mes or mes in meses:
+                continue
+            nome = entrada.get("origin_file") or f"{chave}.zip"
+            z = _Zip(pasta / nome, f"{ano}{mes}", 0)
+            z.falha = "ZIP ausente do bruto"
+            membros.append(_Membro(z, "preservado", entrada=dict(entrada, chave=chave)))
+            self.mantidas.add((ano, str(mes)))
 
     def _remover(self, tabela: str, ano: int) -> None:
         """Apaga o arquivo do ano de uma tabela, se for um arquivo de grupo."""
@@ -541,6 +606,8 @@ class _Conversao:
                     preservar(z)
                 else:
                     membros.append(_Membro(z, "dados", layout))
+
+        self._manter_ausentes(ano, zips, entradas, membros)
 
         tem_dados = any(m.tipo == "dados" or m.linhas_no_arquivo > 0 for m in membros)
         if not tem_dados:
@@ -817,6 +884,7 @@ class SigtapLakeConverter:
             with ExitStack() as pilha:
                 conversao.ano(ano, zips, alvos, pilha, res)
         conversao.sem_origem(set(por_ano), alvos)
+        conversao.avisar_mantidas()
         return res
 
 
