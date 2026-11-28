@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Corrigido
+
+- `lake`: o arquivo de um ano cujo ZIP não está mais no bruto deixa de ser apagado por padrão. O bruto é um acervo que não apaga versão, então a ausência costuma ser montagem parcial ou lenta, e o conversor não tem como distingui-la de uma retirada da fonte. O arquivo é mantido e um WARNING lista o que sairia (`<tabela>/ano=AAAA`). Para apagar, a opção explícita é a variável de ambiente `SIGTAP_LAKE_PRUNE=1`. Continuam valendo as travas de antes (nada é apagado sem ZIP algum no bruto, nem com ZIP de nome fora do padrão ou com falha). A retirada de uma competência de um ano que ainda tem outros ZIPs visíveis segue como antes (sai do arquivo do ano).
+- `client`: arquivo listado no FTP que parece uma tabela (nome terminado em `.zip` ou começado por `TabelaUnificada`) e não casa o padrão de nome é registrado em WARNING, com a contagem e até cinco exemplos, em vez de descartado em silêncio. Se a fonte mudar o padrão, a listagem vazia deixa de passar sem aviso.
+
 ## [0.6.0] - 2026-11-19
 
 ### Alterado
