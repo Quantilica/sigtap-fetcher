@@ -1033,3 +1033,68 @@ def test_aviso_de_nome_fora_do_padrao_nao_manda_rodar_com_prune(
     assert "nome fora do padrão" in avisos[0] and "tb_x/ano=2025" in avisos[0]
     assert "SIGTAP_LAKE_PRUNE" not in avisos[0]
     assert _arquivo(lake, "tb_x", 2025).is_file()
+
+
+def test_aviso_de_mes_mantido_diz_que_a_auditoria_reprova_a_publicacao(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("SIGTAP_LAKE_PRUNE", raising=False)
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    converter.convert(raw, lake)
+    saindo.unlink()
+
+    with caplog.at_level("WARNING", logger="sigtap_fetcher"):
+        converter.convert(raw, lake)
+
+    aviso = _avisos(caplog)[0]
+    assert "origem_sem_bruto" in aviso and "SIGTAP_LAKE_PRUNE=1" in aviso
+    assert "devolva o ZIP" in aviso
+
+
+def test_mes_ausente_com_outro_contrato_diz_como_sair(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("SIGTAP_LAKE_PRUNE", raising=False)
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    saindo = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    converter.convert(raw, lake)
+    saindo.unlink()
+
+    monkeypatch.setattr("sigtap_fetcher.lake.CONTRACT_VERSION", CONTRACT_VERSION + 1)
+    res = converter.convert(raw, lake)
+
+    assert len(res.errors) == 1
+    erro = res.errors[0]
+    assert "202602" in erro and "nao tem ZIP no bruto" in erro
+    assert "devolva o ZIP" in erro and "SIGTAP_LAKE_PRUNE=1" in erro
+    assert "corrija o ZIP" not in erro
+
+
+def test_arquivo_legado_com_duas_entradas_ausentes_do_mesmo_mes_mantem_so_uma(
+    tmp_path: Path,
+) -> None:
+    from sigtap_fetcher.lake import _Conversao, _Membro, _Zip
+
+    zip01 = _Zip(tmp_path / "TabelaUnificada_202601@20261101.zip", "202601", 0)
+    entradas = {
+        "TabelaUnificada_202602@20261001": {
+            "mes": "02",
+            "origin_file": "TabelaUnificada_202602@20261001.zip",
+            "converted_at": "2026-10-02T00:00:00+00:00",
+        },
+        "TabelaUnificada_202602@20261101": {
+            "mes": "02",
+            "origin_file": "TabelaUnificada_202602@20261101.zip",
+            "converted_at": "2026-11-02T00:00:00+00:00",
+        },
+        zip01.key: {"mes": "01"},
+    }
+    conversao = _Conversao(tmp_path / "lake", False, [])
+    membros: list[_Membro] = []
+    conversao._manter_ausentes(2026, [zip01], entradas, membros)
+
+    assert [m.entrada["chave"] for m in membros] == ["TabelaUnificada_202602@20261101"]
+    assert conversao.mantidas == {(2026, "02")}

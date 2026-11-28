@@ -322,6 +322,15 @@ def _entradas(arquivo: Path) -> dict[str, dict[str, Any]]:
 
 
 ENV_PRUNE = "SIGTAP_LAKE_PRUNE"
+# ``_Zip.falha`` do membro mantido cujo ZIP não está mais no bruto.
+ZIP_AUSENTE = "ZIP ausente do bruto"
+# A auditoria do lake reprova a publicação (``origem_sem_bruto``) enquanto houver
+# competência ou arquivo mantido sem ZIP de origem.
+_AUDITORIA = (
+    "Enquanto isso a auditoria do lake reprova a publicação (origem_sem_bruto): "
+    "numa retirada legítima pela fonte, rode o convert com {env}=1; senão, devolva "
+    "o ZIP ao bruto."
+)
 
 
 def _prune_explicito() -> bool:
@@ -441,11 +450,10 @@ class _Conversao:
         if not self.apagar_ausentes:
             logger.warning(
                 "sigtap: %d arquivo(s) do lake sem ZIP de origem no bruto foram "
-                "MANTIDOS (bruto parcial ou fora do ar?): %s. Para apagá-los, "
-                "rode o convert com %s=1.",
+                "MANTIDOS (bruto parcial ou fora do ar?): %s. "
+                + _AUDITORIA.format(env=ENV_PRUNE),
                 len(sem_zip),
                 lista,
-                ENV_PRUNE,
             )
             return
         for tabela, ano in sem_zip:
@@ -457,7 +465,7 @@ class _Conversao:
             return
         lista = ", ".join(f"{a}{m}" for a, m in sorted(self.mantidas))
         motivo = (
-            f"Para removê-las, rode o convert com {ENV_PRUNE}=1."
+            _AUDITORIA.format(env=ENV_PRUNE)
             if self.pode_apagar
             else "Há ZIP com nome fora do padrão no bruto: corrija ou remova o nome."
         )
@@ -492,15 +500,28 @@ class _Conversao:
             for m in membros
             if m.tipo == "preservado" and m.entrada is not None
         }
+        meses |= {
+            str(m.entrada.get("mes"))
+            for m in membros
+            if m.tipo == "preservado" and m.entrada is not None
+        }
         pasta = zips[0].path.parent
-        for chave, entrada in entradas.items():
+        # Arquivo legado com duas entradas do mesmo mês: mantém só a mais recente
+        # (duas duplicariam a competência).
+        candidatas = sorted(
+            entradas.items(),
+            key=lambda kv: (str(kv[1].get("converted_at") or ""), kv[0]),
+            reverse=True,
+        )
+        for chave, entrada in candidatas:
             mes = entrada.get("mes")
             if chave in presentes or chave in usadas or not mes or mes in meses:
                 continue
             nome = entrada.get("origin_file") or f"{chave}.zip"
             z = _Zip(pasta / nome, f"{ano}{mes}", 0)
-            z.falha = "ZIP ausente do bruto"
+            z.falha = ZIP_AUSENTE
             membros.append(_Membro(z, "preservado", entrada=dict(entrada, chave=chave)))
+            meses.add(mes)
             self.mantidas.add((ano, str(mes)))
 
     def _remover(self, tabela: str, ano: int) -> None:
@@ -746,6 +767,13 @@ class _Conversao:
         if causa is not None:
 
             def impossivel() -> pl.DataFrame:
+                if z.falha == ZIP_AUSENTE:
+                    raise ValueError(
+                        f"a competencia {z.comp} nao tem ZIP no bruto e as linhas "
+                        f"dela no arquivo do ano {causa}: nao da para preserva-las "
+                        "com exatidao; devolva o ZIP ao bruto ou rode o convert com "
+                        f"{ENV_PRUNE}=1 para remover a competencia"
+                    )
                 raise ValueError(
                     f"{z.path.name} nao pode ser lido ({z.falha}) e as linhas dele "
                     f"no arquivo do ano {causa}: nao da para preserva-las com "
