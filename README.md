@@ -44,7 +44,7 @@ quantilica sigtap check
 quantilica sigtap sync -o /data/sigtap
 
 # Converter acervo bruto para o Universal Hive Parquet Lake
-quantilica sigtap convert /data/sigtap /data/lake
+quantilica sigtap convert -i /data/sigtap -o /data/lake
 ```
 
 ### Competência ou ano sem ZIP no bruto
@@ -52,7 +52,7 @@ quantilica sigtap convert /data/sigtap /data/lake
 O bruto é um acervo que não apaga versão; por isso, um ZIP que não está visível no bruto (montagem parcial ou fora do ar, um ano faltando) **não** apaga nada no lake. O `convert` mantém o arquivo do ano, ou a competência dentro dele, e registra um WARNING com o que foi mantido. Para remover de fato o que não tem mais ZIP de origem, rode o `convert` com a variável de ambiente `SIGTAP_LAKE_PRUNE=1`:
 
 ```bash
-SIGTAP_LAKE_PRUNE=1 quantilica sigtap convert /data/sigtap /data/lake
+SIGTAP_LAKE_PRUNE=1 quantilica sigtap convert -i /data/sigtap -o /data/lake
 ```
 
 Enquanto houver competência ou ano mantido sem ZIP de origem, a auditoria do lake reprova a publicação (`origem_sem_bruto`). Numa retirada legítima pela fonte, a publicação fica travada até o `convert` rodar com `SIGTAP_LAKE_PRUNE=1` (ou até o ZIP voltar ao bruto).
