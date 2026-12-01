@@ -1098,3 +1098,28 @@ def test_arquivo_legado_com_duas_entradas_ausentes_do_mesmo_mes_mantem_so_uma(
 
     assert [m.entrada["chave"] for m in membros] == ["TabelaUnificada_202602@20261101"]
     assert conversao.mantidas == {(2026, "02")}
+
+
+def test_grupos_da_conversao_dividem_uma_conexao_duckdb_por_tabela(
+    raw: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cada tabela abre uma conexão (``LakeWriter.session()``), não uma por ano."""
+    import duckdb
+
+    abertas: list[int] = []
+    original = duckdb.connect
+
+    def espiar(*args, **kwargs):
+        abertas.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(duckdb, "connect", espiar)
+    lake = tmp_path / "lake"
+
+    res = converter.convert(raw, lake)
+
+    assert not res.errors
+    arquivos = parquets(lake)
+    tabelas = {p.parent.parent.name for p in arquivos}
+    assert len(arquivos) > len(tabelas)
+    assert len(abertas) == len(tabelas)

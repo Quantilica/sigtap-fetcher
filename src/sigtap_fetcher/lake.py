@@ -360,11 +360,15 @@ class _Conversao:
         self.mantidas: set[tuple[int, str]] = set()
         self.zip_comps = zip_comps
         self.writers: dict[str, LakeWriter] = {}
+        # Uma sessão DuckDB por escritor (``LakeWriter.session()``): os grupos da
+        # conversão dividem a conexão em vez de abrir uma cada. Quem usa a
+        # ``_Conversao`` a fecha ao fim da conversão (``with conversao.sessoes``).
+        self.sessoes = ExitStack()
         self.emprestados: dict[tuple[str, str], list[FixedField] | None] = {}
 
     def writer(self, tabela: str) -> LakeWriter:
         if tabela not in self.writers:
-            self.writers[tabela] = LakeWriter(
+            writer = LakeWriter(
                 self.lake_dir / SOURCE_ID / tabela,
                 DatasetDescriptor(
                     source_id=SOURCE_ID,
@@ -375,6 +379,8 @@ class _Conversao:
                 ),
                 force=self.force,
             )
+            self.sessoes.enter_context(writer.session())
+            self.writers[tabela] = writer
         return self.writers[tabela]
 
     def arquivo(self, tabela: str, ano: int) -> Path:
@@ -906,12 +912,14 @@ class SigtapLakeConverter:
         zip_comps = [(z.comp, z.path) for zs in por_ano.values() for z in zs]
         conversao = _Conversao(lake_dir, force, zip_comps, pode_apagar=not nome_ruim)
 
-        for ano in sorted(por_ano):
-            zips = sorted(por_ano[ano], key=lambda z: (z.comp, z.path.name))
-            # Os ZIPs do ano ficam abertos enquanto as tabelas do ano sao gravadas.
-            with ExitStack() as pilha:
-                conversao.ano(ano, zips, alvos, pilha, res)
-        conversao.sem_origem(set(por_ano), alvos)
+        with conversao.sessoes:
+            for ano in sorted(por_ano):
+                zips = sorted(por_ano[ano], key=lambda z: (z.comp, z.path.name))
+                # Os ZIPs do ano ficam abertos enquanto as tabelas do ano sao
+                # gravadas.
+                with ExitStack() as pilha:
+                    conversao.ano(ano, zips, alvos, pilha, res)
+            conversao.sem_origem(set(por_ano), alvos)
         conversao.avisar_mantidas()
         return res
 
