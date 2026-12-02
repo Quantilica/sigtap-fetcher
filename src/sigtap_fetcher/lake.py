@@ -17,7 +17,7 @@ import zipfile
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 try:
     import polars as pl
@@ -164,7 +164,10 @@ def _current_by_competencia(zips: list[Path]) -> list[Path]:
     """
     best: dict[str, tuple[int, Path]] = {}
     sem_competencia: list[Path] = []
-    for z in select_current(zips):
+    # O TypeVar de ``select_current`` é restrito a ``PurePath``: o tipo concreto
+    # (``Path``) volta do mesmo jeito que entrou, mas o pyright resolve o retorno
+    # como ``PurePath``.
+    for z in cast("list[Path]", select_current(zips)):
         m = COMPETENCIA_RE.search(z.name)
         if not m:
             sem_competencia.append(z)
