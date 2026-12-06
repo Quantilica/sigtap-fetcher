@@ -52,6 +52,27 @@ def _remote_date(remote: dict[str, Any]) -> str | None:
     return None
 
 
+def _list_date(remote: dict[str, Any]) -> str | None:
+    """Data do ``LIST`` do arquivo remoto como instante ISO UTC (``...T00:00:00Z``).
+
+    Diferente de :func:`_remote_date`, ignora o sufixo ``_v`` do nome: é o que o
+    servidor diz da modificação (precisão de dia, relógio do servidor), gravada
+    no sidecar com a procedência ``"list"``. ``None`` sem data no ``LIST``.
+    """
+    mtime = remote.get("mtime")
+    day: dt.date | None = None
+    if isinstance(mtime, dt.datetime):
+        day = mtime.date()
+    elif isinstance(mtime, dt.date):
+        day = mtime
+    elif isinstance(mtime, str) and len(mtime) >= 10:
+        try:
+            day = dt.date.fromisoformat(mtime[:10])
+        except ValueError:
+            day = None
+    return f"{day.isoformat()}T00:00:00Z" if day is not None else None
+
+
 # Preenchido sob demanda por `_remote_entries()` (uma listagem FTP por processo).
 _REMOTE_CACHE: list[dict[str, Any]] | None = None
 
@@ -77,6 +98,7 @@ def _remote_entries() -> list[dict[str, Any]]:
     for comp in sorted(latest):
         remote = latest[comp]
         version = int(remote.get("version") or 0)
+        list_date = _list_date(remote)
         entries.append(
             {
                 "id": f"tabela_unificada_{comp}",
@@ -92,6 +114,13 @@ def _remote_entries() -> list[dict[str, Any]]:
                 "remote_filename": remote["filename"],
                 "remote_size": remote.get("size"),
                 "remote_date": _remote_date(remote),
+                # Data do LIST como metadado do sidecar (não muda o frescor): o
+                # MDTM do servidor, quando responde, vence na gravação.
+                **(
+                    {"source_modified": list_date, "modified_source": "list"}
+                    if list_date
+                    else {}
+                ),
             }
         )
 

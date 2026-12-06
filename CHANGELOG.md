@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- As entradas do catálogo passam a trazer `source_modified` (a data do `LIST` do FTP, precisão de dia) e `modified_source="list"`. Um `quantilica-cli` que repassa os metadados da origem as grava no `source_meta` do sidecar quando o servidor não responde `MDTM` (o `MDTM` vence). É só metadado: não muda o frescor nem o nome do arquivo (`remote_date` segue igual). Um `quantilica-cli` mais antigo ignora as chaves.
+
 ### Alterado
 
 - Piso de `quantilica-core` na dependência base sobe de 0.19.0 para 0.24.0, o mesmo do extra `docs`.
