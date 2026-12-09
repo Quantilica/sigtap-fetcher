@@ -12,8 +12,10 @@ COMPETENCIA_RE = re.compile(
     re.IGNORECASE,
 )
 
-# As 41 tabelas (tb_*/rl_*) do ZIP de 2026-10, cada uma com `<tabela>_layout.txt`
-# (sondado no FTP em 2026-11-03). Eras antigas trazem um subconjunto.
+# As 40 tabelas (tb_*/rl_*) do ZIP de 2026-10 que o conversor grava, cada uma com
+# `<tabela>_layout.txt` (sondado no FTP em 2026-11-03). Eras antigas trazem um
+# subconjunto. O ZIP traz mais uma, `rl_procedimento_tuss`, que a fonte publica vazia
+# (ver NAO_DECLARADAS).
 ALL_TABLES = [
     "rl_excecao_compatibilidade",
     "rl_procedimento_cid",
@@ -31,7 +33,6 @@ ALL_TABLES = [
     "rl_procedimento_renases",
     "rl_procedimento_servico",
     "rl_procedimento_sia_sih",
-    "rl_procedimento_tuss",
     "tb_cid",
     "tb_componente_rede",
     "tb_descricao",
@@ -57,6 +58,13 @@ ALL_TABLES = [
     "tb_tipo_leito",
     "tb_tuss",
 ]
+
+# Tabelas que o ZIP traz, mas que o conversor nao declara nem grava: a fonte as
+# publica com zero bytes em todas as competencias (`rl_procedimento_tuss`, conferido
+# nos 227 ZIPs de 2008-01 a 2026-11). Se alguma vier com linhas, a conversao acusa
+# erro em vez de gravar um dataset sem documentacao: declare-a em ALL_TABLES e
+# documente-a em docs/datasets/.
+NAO_DECLARADAS = frozenset({"rl_procedimento_tuss"})
 
 # Mantido por compatibilidade: antes era a lista (incompleta) usada pelo lake.
 CORE_TABLES = ALL_TABLES

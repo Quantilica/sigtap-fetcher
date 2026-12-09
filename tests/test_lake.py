@@ -192,12 +192,54 @@ def test_idade_e_contagem_nao_dividem_por_100(tmp_path: Path) -> None:
     assert df["vl_sh"][0] == 10.0  # centavos
 
 
-def test_datasets_cobre_as_41_tabelas_reais() -> None:
-    from sigtap_fetcher.constants import ALL_TABLES
+def test_datasets_cobre_as_40_tabelas_gravadas() -> None:
+    from sigtap_fetcher.constants import ALL_TABLES, NAO_DECLARADAS
 
-    assert len(ALL_TABLES) == 41 == len(set(ALL_TABLES))
+    assert len(ALL_TABLES) == 40 == len(set(ALL_TABLES))
     assert set(converter.datasets()) == set(ALL_TABLES)
     assert "tb_sub_grupo" in ALL_TABLES and "rl_procedimento_cid" in ALL_TABLES
+    assert NAO_DECLARADAS == {"rl_procedimento_tuss"}
+    assert not NAO_DECLARADAS & set(ALL_TABLES)
+
+
+_LAYOUT_TUSS = (
+    "Coluna,Tamanho,Inicio,Fim,Tipo\n"
+    "CO_PROCEDIMENTO,10,1,10,VARCHAR2\nCO_TUSS,10,11,20,VARCHAR2\n"
+)
+
+
+def test_tabela_nao_declarada_vazia_passa_sem_gravar(tmp_path: Path) -> None:
+    raw = tmp_path / "raw" / "tabelas"
+    raw.mkdir(parents=True)
+    _zip(
+        raw / "TabelaUnificada_202610_v2610271043@20261028.zip",
+        {"rl_procedimento_tuss": (_LAYOUT_TUSS, "")},
+    )
+    lake = tmp_path / "lake"
+    res = converter.convert(tmp_path / "raw", lake)
+    assert not res.errors, res.errors
+    assert not (lake / "sigtap" / "rl_procedimento_tuss").exists()
+
+
+def test_tabela_nao_declarada_com_linhas_e_erro_e_nao_grava(tmp_path: Path) -> None:
+    raw = tmp_path / "raw" / "tabelas"
+    raw.mkdir(parents=True)
+    _zip(
+        raw / "TabelaUnificada_202610_v2610271043@20261028.zip",
+        {"rl_procedimento_tuss": (_LAYOUT_TUSS, "01010101010000000001\n")},
+    )
+    lake = tmp_path / "lake"
+    res = converter.convert(tmp_path / "raw", lake)
+    assert len(res.errors) == 1
+    assert "rl_procedimento_tuss" in res.errors[0]
+    assert "nao esta declarado" in res.errors[0]
+    assert "TabelaUnificada_202610" in res.errors[0]
+    assert not (lake / "sigtap" / "rl_procedimento_tuss").exists()
+    # Pedida pelo nome, a conferencia vale; outra tabela pedida nao a aciona.
+    res = converter.convert(tmp_path / "raw", lake, datasets=["rl_procedimento_tuss"])
+    assert len(res.errors) == 1
+    res = converter.convert(tmp_path / "raw", lake, datasets=["tb_grupo"])
+    assert not res.errors, res.errors
 
 
 def test_percentual_tem_duas_casas(tmp_path: Path) -> None:

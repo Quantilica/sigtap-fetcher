@@ -2,7 +2,7 @@
 
 O `sigtap-fetcher` coleta a Tabela Unificada de Procedimentos, Medicamentos e Órteses, Próteses e Materiais Especiais (OPM) do SUS, o SIGTAP, publicada pelo Departamento de Informática do SUS (DATASUS), do Ministério da Saúde. A tabela é a lista oficial do que o SUS pode pagar ou registrar, com código, nome, valores, regras de uso e vínculos com habilitações, CIDs, ocupações e instrumentos de registro. O fetcher converte cada tabela do ZIP mensal para o lake em Parquet particionado por ano da competência: um arquivo por tabela e ano (`ano=AAAA/<tabela>.parquet`), com as competências do ano distinguidas pela coluna `mes`.
 
-O SIGTAP tem **41 datasets**, um por tabela do ZIP: as tabelas `tb_*` descrevem entidades (procedimento, CID, habilitação...) e as `rl_*` relacionam procedimentos a essas entidades. As descrições vêm da planilha oficial de layout que o próprio ZIP traz; onde ela não cobre a tabela, a página diz que a descrição é inferida.
+O ZIP do SIGTAP traz **41 tabelas**: 40 são datasets do lake e a 41ª (`rl_procedimento_tuss`) só existe no bruto, porque a fonte a publica vazia. As tabelas: as tabelas `tb_*` descrevem entidades (procedimento, CID, habilitação...) e as `rl_*` relacionam procedimentos a essas entidades. As descrições vêm da planilha oficial de layout que o próprio ZIP traz; onde ela não cobre a tabela, a página diz que a descrição é inferida.
 
 ## Classificação dos procedimentos
 
@@ -68,7 +68,7 @@ O SIGTAP tem **41 datasets**, um por tabela do ZIP: as tabelas `tb_*` descrevem 
 | `rl_procedimento_renases` | Liga cada procedimento aos itens da RENASES (`tb_renases`) a que ele corresponde. | 5.455 | 2014-04 | [rl_procedimento_renases](datasets/rl_procedimento_renases.md) |
 | `rl_procedimento_servico` | Liga cada procedimento aos serviços especializados (e à classificação dentro do serviço) exigidos do estabelecimento. | 4.163 | 2008-01 | [rl_procedimento_servico](datasets/rl_procedimento_servico.md) |
 | `rl_procedimento_sia_sih` | Liga cada procedimento da Tabela Unificada aos procedimentos antigos do SIA ou do SIH de que ele se originou. | 5.380 | 2008-01 | [rl_procedimento_sia_sih](datasets/rl_procedimento_sia_sih.md) |
-| `rl_procedimento_tuss` | Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas competências conferidas, o arquivo tem zero bytes. | 0 (vazia na fonte) | 2014-04 | [rl_procedimento_tuss](datasets/rl_procedimento_tuss.md) |
+| `rl_procedimento_tuss` | Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas competências conferidas, o arquivo tem zero bytes. | 0 (vazia na fonte; só no bruto, sem Parquet) | 2014-04 | [rl_procedimento_tuss](datasets/rl_procedimento_tuss.md) |
 
 ## Como o SIGTAP publica
 

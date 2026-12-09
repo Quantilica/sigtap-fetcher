@@ -3,7 +3,7 @@ dataset:
   id: rl_procedimento_tuss
   fonte: sigtap
   titulo: "Procedimento × TUSS (vazia na fonte) (SIGTAP)"
-  resumo: "Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas competências conferidas, o arquivo tem zero bytes."
+  resumo: "Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. A fonte publica o arquivo com zero bytes em todas as competências, por isso o conversor não declara nem grava este dataset."
   orgao: Departamento de Informática do Sistema Único de Saúde (DATASUS), Ministério da Saúde
   pagina_oficial: http://sigtap.datasus.gov.br/
   licenca: "Sem licença declarada pela fonte; dados públicos pela Lei 12.527/2011 (LAI) e Decreto 8.777/2016 (política de dados abertos)."
@@ -17,15 +17,15 @@ dataset:
     versao: "AAMMDDHHMM (identificador da publicação, sem unidade)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.4.0
+  revisado_em: 2026-12-09
+  versao_fetcher: 0.8.1
 ---
 
 # Procedimento × TUSS (vazia na fonte)
 
 ## Resumo
 
-Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas competências conferidas, o arquivo tem zero bytes.
+Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. A fonte publica o arquivo com zero bytes em todas as competências, por isso o conversor não declara nem grava este dataset: ele fica apenas no bruto (`so-bruto`), sem Parquet e sem esquema de referência.
 
 ## Ficha técnica
 
@@ -49,8 +49,8 @@ Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas comp
 | Unidades de medida | `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.4.0 |
+| Revisado em | 2026-12-09 |
+| Versão do fetcher | 0.8.1 |
 
 ## Origem e coleta
 
@@ -62,7 +62,7 @@ Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. Nas comp
 ## Conteúdo
 
 - Unidade de análise: um vínculo entre um procedimento e um código TUSS (não há linhas publicadas).
-- O arquivo `rl_procedimento_tuss.txt` está presente em 137 ZIPs (2014-04 e 2015-08 a 2026-11) e tem zero bytes em todos (conferido pelo tamanho dos membros dos 227 ZIPs). O layout declara `CO_PROCEDIMENTO` (10) e `CO_TUSS` (10). O layout existe: `CO_PROCEDIMENTO` (10) e `CO_TUSS` (10).
+- O arquivo `rl_procedimento_tuss.txt` está presente em 137 ZIPs (2014-04 e 2015-08 a 2026-11) e tem zero bytes em todos (conferido pelo tamanho dos membros dos 227 ZIPs). O layout do ZIP descreve duas colunas: `CO_PROCEDIMENTO` (10) e `CO_TUSS` (10).
 
 ## Variáveis
 
@@ -77,8 +77,8 @@ Esta tabela não consta da planilha oficial de layout do ZIP (que traz só as co
 
 ## No lake
 
-- Sem dataset no lake: o conversor não grava Parquet para arquivo sem linhas, então `sigtap/rl_procedimento_tuss` não existe (estado `so-bruto`: só o ZIP bruto traz o arquivo, vazio).
-- Se a fonte passar a preencher a tabela, o conversor a grava como as demais relações, particionada por `ano`, com as colunas `co_procedimento`, `co_tuss`, `versao`, `competencia`, `mes` e `_origem`.
+- Sem dataset no lake: o conversor não declara `sigtap/rl_procedimento_tuss` (a lista de datasets do SIGTAP tem 40 tabelas, sem esta) e não grava Parquet para ela. Estado `so-bruto`: só o ZIP bruto traz o arquivo, vazio.
+- Se a fonte passar a preencher a tabela, o conversor não a grava em silêncio: a conversão acusa um erro que cita o ZIP e diz que o dataset não está declarado. Para publicá-la, é preciso declará-la, documentá-la e gerar o esquema, como nas demais relações (particionada por `ano`, com as colunas `co_procedimento`, `co_tuss`, `versao`, `competencia`, `mes` e `_origem`).
 - O conversor lê cada linha de largura fixa com o layout do próprio ZIP, aparando espaços nas pontas; campo em branco vira nulo e texto é decodificado de ISO-8859-1 para UTF-8.
 - Colunas numéricas viram inteiros ou decimais conforme o layout; valor que não converte vira nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
 - Linhas totalmente em branco são ignoradas. Se um ZIP traz mais de uma versão da mesma competência, só a de maior sufixo `_v` é convertida.
@@ -87,7 +87,7 @@ Esta tabela não consta da planilha oficial de layout do ZIP (que traz só as co
 
 ## Cuidados de uso
 
-- O conversor ignora arquivos sem linhas: o dataset não tem Parquet no lake. A página existe para registrar que a fonte declara a tabela e não a preenche.
+- O dataset não tem Parquet no lake: o conversor não o declara, porque a fonte declara a tabela no layout e não a preenche. A página existe para registrar isso.
 - **Junte sempre pela mesma competência.** Códigos, nomes e valores mudam de uma competência para outra; unir tabelas de competências diferentes dá resultados que nunca existiram no SIGTAP.
 
 ## Exemplos

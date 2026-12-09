@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Alterado
+
+- `rl_procedimento_tuss` deixa de constar de `datasets()` (40 tabelas declaradas): a fonte a publica com zero bytes em todas as competências e o conversor nunca gravava Parquet para ela. Se um ZIP vier com linhas nessa tabela, a conversão acusa erro (citando o ZIP e dizendo que o dataset não está declarado) em vez de gravá-la sem documentação. A página dela segue `so-bruto` e diz o motivo; o teste de documentação a inclui à parte.
+
 ## [0.8.1] - 2026-12-08
 
 ### Alterado

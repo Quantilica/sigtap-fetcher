@@ -53,6 +53,7 @@ from sigtap_fetcher.constants import (
     ALL_TABLES,
     COMPETENCIA_RE,
     MONEY_COLUMNS,
+    NAO_DECLARADAS,
     PERCENT_COLUMNS,
 )
 
@@ -412,8 +413,39 @@ class _Conversao:
             }
         else:
             tabelas = alvos
-        for tabela in sorted(tabelas):
+        self._conferir_nao_declaradas(ano, zips, alvos, pilha, res)
+        for tabela in sorted(tabelas - NAO_DECLARADAS):
             self._grupo(tabela, ano, zips, pilha, res)
+
+    def _conferir_nao_declaradas(
+        self,
+        ano: int,
+        zips: list[_Zip],
+        alvos: set[str] | None,
+        pilha: ExitStack,
+        res: ConvertResult,
+    ) -> None:
+        """Acusa erro se uma tabela nao declarada (``NAO_DECLARADAS``) trouxer linhas.
+
+        A tabela nunca e gravada. Vazia (o que a fonte publica) passa em silencio;
+        com conteudo, o ZIP e citado no erro, para a tabela ser declarada e
+        documentada. ``alvos`` que nao a citam nao a conferem.
+        """
+        for tabela in sorted(NAO_DECLARADAS):
+            if alvos is not None and tabela not in alvos:
+                continue
+            cheios = []
+            for z in zips:
+                if self._abrir(z, pilha, res) and tabela in z.tabelas:
+                    if z.tamanho(tabela) > 0:
+                        cheios.append(z.path.name)
+            if cheios:
+                res.errors.append(
+                    f"{SOURCE_ID}/{tabela} ano={ano}: a tabela veio com dados em "
+                    f"{', '.join(cheios)}, mas o dataset nao esta declarado "
+                    "(fonte a publicava vazia); nao convertida. Declare-a em "
+                    "ALL_TABLES e documente-a em docs/datasets/"
+                )
 
     def _tabelas_do_lake(self) -> list[str]:
         base = self.lake_dir / SOURCE_ID
