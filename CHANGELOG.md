@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.8.1] - 2026-12-08
+
+### Alterado
+
+- A publicação do wheel passa a gerar atestação de build (proveniência SLSA) e a anexar o arquivo de metadados do pacote (PEP 658) à release.
+
 ## [0.8.0] - 2026-12-06
 
 ### Adicionado
