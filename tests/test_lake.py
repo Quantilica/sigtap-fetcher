@@ -302,6 +302,58 @@ def test_layout_ausente_usa_o_da_competencia_mais_proxima(tmp_path: Path) -> Non
     assert "co_c" not in old.columns  # nao e o layout de 202610
 
 
+def test_layout_candidatos_ordenam_por_competencia_nao_pelo_sufixo_de_versao() -> None:
+    """A ordem do fallback e a competencia (AAAAMM); o sufixo `_v` nao conta."""
+    from sigtap_fetcher.lake import _layout_candidates
+
+    zips = [
+        ("201501", Path("TabelaUnificada_201501_v9999123123@20261201.zip")),
+        ("201504", Path("TabelaUnificada_201504_v0001010000@20261201.zip")),
+        ("201502", Path("TabelaUnificada_201502_v0500000000@20261201.zip")),
+        # o alvo nao entra na lista
+        ("201503", Path("TabelaUnificada_201503@20261201.zip")),
+    ]
+    ordem = [c for c, _ in _layout_candidates("201503", zips)]
+    # vizinha (distancia 1) primeiro; no empate, a anterior antes da posterior
+    assert ordem == ["201502", "201504", "201501"]
+
+
+def test_layout_emprestado_nao_segue_o_sufixo_de_versao(tmp_path: Path) -> None:
+    """Sufixo `_v` e competencia em desacordo: vence a competencia vizinha.
+
+    O alvo 201503 nao traz layout. A vizinha 201504 tem versao baixa e layout de
+    4 colunas; as distantes 201501 (versao minima) e 201412 (versao alta) trazem
+    layout de 6. Ordenar pelo sufixo escolheria uma das distantes, de largura
+    incompativel; pela competencia, a vizinha.
+    """
+    raw = tmp_path / "raw" / "tabelas"
+    raw.mkdir(parents=True)
+    tabela = "tb_regra_condicionada"
+    _zip_sem_layout(raw / "TabelaUnificada_201503@20261201.zip", tabela, "aabb\n")
+    _zip(
+        raw / "TabelaUnificada_201504_v0001010000@20261201.zip",
+        {tabela: (_L2, "eeff\n")},
+    )
+    _zip(
+        raw / "TabelaUnificada_201501_v0000010000@20261201.zip",
+        {tabela: (_L3, "gghhii\n")},
+    )
+    _zip(
+        raw / "TabelaUnificada_201412_v9999123123@20261201.zip",
+        {tabela: (_L3, "jjkkll\n")},
+    )
+    lake = tmp_path / "lake"
+    res = converter.convert(tmp_path / "raw", lake)
+    assert res.errors == [], res.errors
+    alvo = pl.read_parquet(lake / "sigtap" / tabela / "ano=2015" / "*.parquet").filter(
+        pl.col("mes") == "03"
+    )
+    assert alvo.height == 1
+    assert alvo["co_a"].to_list() == ["aa"]
+    assert alvo["co_b"].to_list() == ["bb"]
+    assert alvo["co_c"].to_list() == [None]  # nao veio o layout de 6 colunas
+
+
 def test_layout_emprestado_incompativel_e_erro(tmp_path: Path) -> None:
     raw = tmp_path / "raw" / "tabelas"
     raw.mkdir(parents=True)

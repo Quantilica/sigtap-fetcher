@@ -92,12 +92,35 @@ def _extract_layouts_from_zip(zf: zipfile.ZipFile) -> dict[str, list[FixedField]
     return layouts
 
 
-def _month_index(comp: str) -> int:
+def _competencia_index(comp: str) -> int:
+    """Indice em meses da competencia ``AAAAMM`` (nao do sufixo ``_v``)."""
     return int(comp[:4]) * 12 + int(comp[4:6])
 
 
 def _layout_width(layout: list[FixedField]) -> int:
     return max(f.start + f.width - 1 for f in layout)
+
+
+def _layout_candidates(
+    comp: str, zip_comps: list[tuple[str, Path]]
+) -> list[tuple[str, Path]]:
+    """ZIPs candidatos ao layout, do mais proximo de ``comp`` ao mais distante.
+
+    ``zip_comps`` traz ``(competencia, caminho)``. A distancia usa a competencia
+    (``AAAAMM``), nunca o sufixo ``_v`` do nome do arquivo; no empate de
+    distancia a competencia anterior vem primeiro. A competencia de ``comp``
+    fica de fora.
+    """
+
+    def chave(item: tuple[str, Path]) -> tuple[int, int, str]:
+        outro = item[0]
+        return (
+            abs(_competencia_index(outro) - _competencia_index(comp)),
+            0 if outro < comp else 1,
+            outro,
+        )
+
+    return sorted((c for c in zip_comps if c[0] != comp), key=chave)
 
 
 def _borrow_layout(
@@ -108,16 +131,14 @@ def _borrow_layout(
 ) -> tuple[str, list[FixedField]] | None:
     """Layout de ``table`` da competencia mais proxima de ``comp`` que o traga.
 
+    ``comp`` e a competencia (``AAAAMM``) do ZIP alvo; a ordenacao dos candidatos
+    tambem e por competencia, nunca pelo sufixo ``_v`` do nome do arquivo.
     ZIPs antigos (201412 a 2015xx) nao trazem ``tb_regra_condicionada_layout.txt``.
     O layout da **mesma tabela** em outra competencia do lote e o fallback
     (empate de distancia: a competencia anterior). Nunca o layout de outra tabela.
     O chamador confere a largura contra os dados antes de usar.
     """
-    candidates = sorted(
-        (c for c in zip_comps if c[0] != comp),
-        key=lambda c: (abs(_month_index(c[0]) - _month_index(comp)), c[0]),
-    )
-    for other_comp, zpath in candidates:
+    for other_comp, zpath in _layout_candidates(comp, zip_comps):
         key = (zpath.name, table)
         if key not in cache:
             try:

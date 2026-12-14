@@ -72,7 +72,7 @@ O ZIP do SIGTAP traz **41 tabelas**: 40 são datasets do lake e a 41ª (`rl_proc
 
 ## Como o SIGTAP publica
 
-- A fonte publica um ZIP por competência (mês), de 2008-01 a 2026-11 (227 ZIPs conferidos em 2026-11-15, sem lacunas), no FTP do DATASUS. O nome é `TabelaUnificada_AAAAMM.zip` ou `TabelaUnificada_AAAAMM_vAAMMDDHHMM.zip`; o sufixo `_v` existe desde 2009-05 e marca a data e a hora em que o DATASUS gerou o arquivo.
+- A fonte publica um ZIP por competência (mês), de 2008-01 a 2026-11 (227 competências conferidas em 2026-12-14, sem lacunas), no FTP do DATASUS. O nome é `TabelaUnificada_AAAAMM.zip` ou `TabelaUnificada_AAAAMM_vAAMMDDHHMM.zip`; o sufixo `_v` existe desde 2009-05 e marca a data e a hora em que o DATASUS gerou o arquivo.
 - Cada ZIP é uma fotografia completa de todas as tabelas na competência. Não há incrementos: a tabela de uma competência substitui a anterior, e o histórico de valores só existe porque o fetcher guarda um ZIP por competência.
 - Os dados são arquivos de texto de largura fixa em ISO-8859-1, sem separador; cada tabela tem um arquivo `<tabela>.txt` e um `<tabela>_layout.txt` com nome, tamanho e posição das colunas.
 - Dentro do ZIP há também o `layout.txt` (todos os layouts), uma planilha de layout com a descrição das colunas e o `LEIA_ME.TXT`, que registra, de 2007 a 2008, as mudanças de estrutura da exportação.

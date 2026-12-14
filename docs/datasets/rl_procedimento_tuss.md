@@ -17,8 +17,8 @@ dataset:
     versao: "AAMMDDHHMM (identificador da publicação, sem unidade)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-12-09
-  versao_fetcher: 0.8.1
+  revisado_em: 2026-12-14
+  versao_fetcher: 0.8.2
 ---
 
 # Procedimento × TUSS (vazia na fonte)
@@ -57,12 +57,12 @@ Relação que ligaria cada procedimento do SIGTAP aos códigos da TUSS. A fonte 
 - O fetcher baixa, por FTP, o ZIP de cada competência do SIGTAP em `ftp2.datasus.gov.br`, pasta `/pub/sistemas/tup/downloads`. O nome na fonte é `TabelaUnificada_AAAAMM.zip` ou, quando o DATASUS regera a tabela, `TabelaUnificada_AAAAMM_vAAMMDDHHMM.zip`; o sufixo é a data e a hora da geração.
 - No bruto, o arquivo fica em `tabelas/` com o carimbo de data da versão baixada (`TabelaUnificada_AAAAMM_vAAMMDDHHMM@AAAAMMDD.zip`).
 - Este dataset vem do membro `rl_procedimento_tuss.txt` do ZIP (dados, uma linha por registro, largura fixa) e do layout `rl_procedimento_tuss_layout.txt`, que dá nome, tamanho e posição de cada coluna. O ZIP traz ainda o layout reunido de todas as tabelas (`layout.txt`), a planilha 'DATASUS - Tabela de Procedimentos - Lay-out.xls' (dicionário oficial) e o `LEIA_ME.TXT` (histórico das mudanças da estrutura). O fetcher guarda o ZIP inteiro; o conversor lê só os membros `tb_*.txt` e `rl_*.txt` e os layouts.
-- Conferido em 2026-11-15 pelo tamanho dos membros dos 227 ZIPs publicados (2008-01 a 2026-11, uma competência por mês, sem lacunas): `rl_procedimento_tuss.txt` não tem conteúdo em nenhuma competência; o arquivo existe, mas está vazio, em 2014-04, 2015-08 a 2026-11; não existe no ZIP em 2008-01 a 2014-03, 2014-05 a 2015-07.
+- Conferido em 2026-12-14 pelo tamanho dos membros: 227 competências publicadas (2008-01 a 2026-11, uma por mês, sem lacunas; 238 arquivos ZIP no acervo bruto, contando versões regeradas). `rl_procedimento_tuss.txt` não tem conteúdo em nenhuma competência; o arquivo existe, mas está vazio, em 2014-04 e 2015-08 a 2026-11; não existe no ZIP em 2008-01 a 2014-03 e 2014-05 a 2015-07.
 
 ## Conteúdo
 
 - Unidade de análise: um vínculo entre um procedimento e um código TUSS (não há linhas publicadas).
-- O arquivo `rl_procedimento_tuss.txt` está presente em 137 ZIPs (2014-04 e 2015-08 a 2026-11) e tem zero bytes em todos (conferido pelo tamanho dos membros dos 227 ZIPs). O layout do ZIP descreve duas colunas: `CO_PROCEDIMENTO` (10) e `CO_TUSS` (10).
+- O arquivo `rl_procedimento_tuss.txt` está presente em 137 competências (2014-04 e 2015-08 a 2026-11; 148 arquivos, contando versões regeradas) e tem zero bytes em todos (conferido pelo tamanho dos membros). O layout do ZIP descreve duas colunas: `CO_PROCEDIMENTO` (10) e `CO_TUSS` (10).
 
 ## Variáveis
 

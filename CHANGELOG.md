@@ -7,6 +7,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+### Alterado
+
+- `lake`: a escolha do layout emprestado de outra competência (ZIP sem `<tabela>_layout.txt`) fica explícita: ordena pela competência (`AAAAMM`) — a mais próxima, com a anterior no empate — e não pelo sufixo `_v` do nome do arquivo. O comportamento gravado é o mesmo de antes; um teste novo cobre o caso em que o sufixo de versão e a competência discordam. Nenhum dataset precisa de reconversão.
+- Documentação dos dados: `rl_procedimento_tuss` reconferida no bruto (227 competências; 238 ZIPs, contando versões regeradas; o membro existe em 148 arquivos e tem zero bytes em todos). A fonte publica a tabela vazia, então o dataset segue só no bruto, sem Parquet. Nenhum dataset precisa de reconversão.
+
 ## [0.8.2] - 2026-12-09
 
 ### Alterado
