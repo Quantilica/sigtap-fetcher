@@ -36,6 +36,7 @@ try:
     )
     from quantilica.core.lake import (
         DatasetDescriptor,
+        Planned,
         composite_file_key,
         dataset_lock,
         partition_dir,
@@ -927,6 +928,17 @@ class _Conversao:
         return schema
 
 
+def _pasta_das_tabelas(input_dir: Path) -> Path:
+    """``<bruto>/tabelas``, ou o próprio bruto quando a subpasta não existe."""
+    tabelas_dir = input_dir / "tabelas"
+    return tabelas_dir if tabelas_dir.is_dir() else input_dir
+
+
+def _zips_da_pasta(pasta: Path) -> list[Path]:
+    """Os ZIPs que o conversor lê: ``*.zip`` direto na pasta, sem descer."""
+    return list(pasta.glob("*.zip"))
+
+
 class SigtapLakeConverter:
     """Conversor do lake do SIGTAP."""
 
@@ -934,6 +946,40 @@ class SigtapLakeConverter:
 
     def datasets(self) -> list[str]:
         return list(ALL_TABLES)
+
+    def inventory(self, input_dir: Path) -> list[Planned]:
+        """O que o conversor faz com cada bruto, para a cobertura da auditoria.
+
+        Cada ZIP mensal alimenta uma partição de ano em até 40 datasets, então não
+        há um ``dataset`` único a declarar: o ZIP vigente espera Parquet. O ledger
+        guarda toda versão regerada de uma competência, mas o conversor grava só a
+        escolhida por ``_current_by_competencia`` (a mesma função do ``convert``);
+        as demais são ``superado``. Arquivo que não é ZIP (os sidecars
+        ``.manifest.json`` ficam de fora) é ``nao_tabular``.
+        """
+        raiz = Path(input_dir)
+        if not raiz.is_dir():
+            return []
+        tabelas_dir = _pasta_das_tabelas(raiz)
+        arquivos = [
+            f
+            for f in sorted(raiz.rglob("*"))
+            if f.is_file() and not f.name.endswith((".manifest.json", ".tmp"))
+        ]
+        # Só os ZIPs da pasta das tabelas disputam a competência, como no convert;
+        # os de fora (que ele não lê) seguem esperando Parquet, e a auditoria os acusa.
+        zips = _zips_da_pasta(tabelas_dir)
+        da_pasta = set(zips)
+        vigentes = set(_current_by_competencia(zips))
+        planned: list[Planned] = []
+        for f in arquivos:
+            if f.suffix.lower() != ".zip":
+                planned.append(Planned(f, skip_reason="nao_tabular"))
+            elif f in da_pasta and f not in vigentes:
+                planned.append(Planned(f, skip_reason="superado"))
+            else:
+                planned.append(Planned(f))
+        return planned
 
     def convert(
         self,
@@ -946,13 +992,11 @@ class SigtapLakeConverter:
         res = ConvertResult()
         alvos = set(datasets) if datasets else None
 
-        tabelas_dir = input_dir / "tabelas"
-        if not tabelas_dir.is_dir():
-            tabelas_dir = input_dir
+        tabelas_dir = _pasta_das_tabelas(input_dir)
 
         por_ano: dict[int, list[_Zip]] = {}
         nome_ruim = False
-        for zpath in _current_by_competencia(list(tabelas_dir.glob("*.zip"))):
+        for zpath in _current_by_competencia(_zips_da_pasta(tabelas_dir)):
             achado = _competencia_e_versao(zpath)
             if achado is None:
                 # Uma copia ou um nome improvisado duplicaria a competencia.

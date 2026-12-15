@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+### Corrigido
+
+- `lake`: o conversor passa a declarar `inventory()`. A SIGTAP republica competências já publicadas (versões `_v` novas do mesmo `AAAAMM`) e o bruto guarda todas, mas o conversor grava um Parquet por competência, só da versão mais recente; sem inventário, a auditoria de cobertura cobrava Parquet das versões anteriores (`sem_parquet`). Agora as versões anteriores da mesma competência saem como `superado`, escolhidas pela mesma função do `convert` (maior sufixo `_v`; no empate, o maior carimbo `@`), e só o ZIP vencedor espera Parquet. Arquivos que não são ZIP saem como `nao_tabular` e os `.manifest.json` ficam de fora. O conversor não muda: nenhum dataset precisa de reconversão.
+
 ## [0.8.3] - 2026-12-15
 
 ### Corrigido
