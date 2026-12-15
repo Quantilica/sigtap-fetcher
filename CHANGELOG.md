@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-15
+
+### Corrigido
+
+- Piso do grupo `dev`: `quantilica-core[docs]>=0.35.0`; o teste do perfil do lake depende do período mensal que o core passou a reconhecer.
+
 ### Alterado
 
 - `lake`: a escolha do layout emprestado de outra competência (ZIP sem `<tabela>_layout.txt`) fica explícita: ordena pela competência (`AAAAMM`) — a mais próxima, com a anterior no empate — e não pelo sufixo `_v` do nome do arquivo. O comportamento gravado é o mesmo de antes; um teste novo cobre o caso em que o sufixo de versão e a competência discordam. Nenhum dataset precisa de reconversão.

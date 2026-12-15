@@ -1,6 +1,6 @@
 [project]
 name = "sigtap-fetcher"
-version = "0.8.2"
+version = "0.8.3"
 description = "Coletor e conversor Lake Hive da Tabela Unificada de Procedimentos, Medicamentos e OPM do SUS (SIGTAP)"
 readme = "README.md"
 authors = [
@@ -57,7 +57,7 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov",
     "quantilica-cli>=0.17.0",
-    "quantilica-core[docs]>=0.24.0",
+    "quantilica-core[docs]>=0.35.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
