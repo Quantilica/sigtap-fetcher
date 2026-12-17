@@ -12,9 +12,9 @@ dataset:
   unidade: "uma relação de compatibilidade entre um procedimento principal e um procedimento compatível, cada um com o seu instrumento de registro"
   granularidade: {espacial: "nacional (sem recorte geográfico)", temporal: competência mensal}
   formato_bruto: "ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP"
-  lake: {estado: convertido, particoes: [ano], chave: [competencia, co_procedimento_principal, co_registro_principal, co_procedimento_compativel, co_registro_compativel, tp_compatibilidade], colunas: 11}
+  lake: {estado: convertido, particoes: [ano], chave: [competencia, codigo_procedimento_principal, codigo_registro_principal, codigo_procedimento_compativel, codigo_registro_compativel, tipo_compatibilidade], colunas: 9}
   unidades_de_medida:
-    qt_permitida: "quantidade"
+    quantidade_permitida: "quantidade"
     versao: "AAMMDDHHMM (identificador da publicação, sem unidade)"
   dados_pessoais: nenhum
   eras: []
@@ -45,9 +45,9 @@ Pares de procedimentos que podem ou não ser registrados juntos (compatibilidade
 | Formato bruto | ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP |
 | Estado no lake | convertido |
 | Partições | `ano` |
-| Chave | `competencia`, `co_procedimento_principal`, `co_registro_principal`, `co_procedimento_compativel`, `co_registro_compativel`, `tp_compatibilidade` |
-| Colunas | 11 |
-| Unidades de medida | `qt_permitida`: quantidade; `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
+| Chave | `competencia`, `codigo_procedimento_principal`, `codigo_registro_principal`, `codigo_procedimento_compativel`, `codigo_registro_compativel`, `tipo_compatibilidade` |
+| Colunas | 9 |
+| Unidades de medida | `quantidade_permitida`: quantidade; `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-15 |
@@ -73,31 +73,30 @@ As descrições seguem a planilha oficial de layout do ZIP ('DATASUS - Tabela de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `co_procedimento_principal` | `CO_PROCEDIMENTO_PRINCIPAL` | texto | Código do procedimento base da compatibilidade | — | todo |
-| `co_registro_principal` | `CO_REGISTRO_PRINCIPAL` | texto | Instrumento de registro do procedimento principal; liga com `tb_registro` | — | todo |
-| `co_procedimento_compativel` | `CO_PROCEDIMENTO_COMPATIVEL` | texto | Código do procedimento relacionado ao principal | — | todo |
-| `co_registro_compativel` | `CO_REGISTRO_COMPATIVEL` | texto | Instrumento de registro do procedimento compatível; liga com `tb_registro` | — | todo |
-| `tp_compatibilidade` | `TP_COMPATIBILIDADE` | texto | Tipo da relação entre os procedimentos | `1` compatível; `2` incompatível/excludente; `3` concomitante; `4` e `5` aparecem nos dados e não constam da planilha oficial | todo |
-| `qt_permitida` | `QT_PERMITIDA` | inteiro | Quantidade máxima permitida do procedimento compatível | quantidade | todo |
-| `dt_competencia` | `DT_COMPETENCIA` | texto | Competência de validade do registro (AAAAMM). Igual à coluna `competencia` em todas as linhas conferidas | AAAAMM | todo |
-| `versao` | — (nome do ZIP) | inteiro | Versão da publicação: sufixo `_v` do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04) | AAMMDDHHMM; 0 = sem sufixo | todo |
-| `competencia` | — (conversor) | texto | Competência (AAAAMM) do ZIP de que a linha veio; igual a `ano` e `mes` juntos | AAAAMM | todo |
-| `mes` | — (conversor) | texto | Mês da competência (`MM`, texto de 2 dígitos), gravado pelo conversor; com `ano` (a partição) dá a competência | 01 a 12 | todo |
-| `_origem` | — (conversor) | texto | Chave do ZIP de origem da linha: o nome do ZIP sem a extensão e sem o carimbo `@AAAAMMDD` (por exemplo `TabelaUnificada_202610_v2610271043`), gravada pelo conversor | texto | todo |
+| `competencia` | `competencia` | data | Competência (mês) do ZIP de que a linha veio, como primeiro dia do mês; a fonte a escreve AAAAMM no nome do ZIP. Coluna do conversor, que não existe na tabela da fonte. | — | 2008 a 2026 |
+| `versao` | `versao` | inteiro | Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor. | — | 2008 a 2026 |
+| `codigo_procedimento_principal` | `CO_PROCEDIMENTO_PRINCIPAL` | texto | Código do procedimento base da compatibilidade. | — | 2008 a 2026 |
+| `codigo_registro_principal` | `CO_REGISTRO_PRINCIPAL` | texto | Instrumento de registro do procedimento principal; liga com tb_registro. | — | 2008 a 2026 |
+| `codigo_procedimento_compativel` | `CO_PROCEDIMENTO_COMPATIVEL` | texto | Código do procedimento relacionado ao principal. | — | 2008 a 2026 |
+| `codigo_registro_compativel` | `CO_REGISTRO_COMPATIVEL` | texto | Instrumento de registro do procedimento compatível; liga com tb_registro. | — | 2008 a 2026 |
+| `tipo_compatibilidade` | `TP_COMPATIBILIDADE` | texto | Tipo da relação entre os procedimentos. Códigos e observações: 1 compatível; 2 incompatível/excludente; 3 concomitante; 4 e 5 aparecem nos dados e não constam da planilha oficial. | — | 2008 a 2026 |
+| `quantidade_permitida` | `QT_PERMITIDA` | inteiro | Quantidade máxima permitida do procedimento compatível. Códigos e observações: quantidade. | execuções | 2008 a 2026 |
+| `data_competencia` | `DT_COMPETENCIA` | data | Competência de validade do registro (AAAAMM). Igual à coluna competencia em todas as linhas conferidas. | — | 2008 a 2026 |
 
 ## No lake
 
-- Dataset `sigtap/rl_procedimento_compativel`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (AAAAMM) e em `mes` (texto de 2 dígitos, `05`).
+- Dataset `sigtap/rl_procedimento_compativel`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (data do primeiro dia do mês); o Parquet não tem mais a coluna `mes`.
 - O conversor lê cada linha de largura fixa com o layout do próprio ZIP, aparando espaços nas pontas; campo em branco vira nulo e texto é decodificado de ISO-8859-1 para UTF-8.
-- Colunas numéricas viram inteiros ou decimais conforme o layout; valor que não converte vira nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
+- O Parquet é tipado pelo contrato de colunas `contratos/rl_procedimento_compativel.columns.toml` (versão 2): nomes, tipos, descrição e unidade de cada coluna estão nele e na tabela acima. Uma coluna do layout que o contrato não declara, ou um valor que não converte para o tipo, faz a conversão da competência falhar (a mensagem traz a coluna e exemplos); não há mais conversão silenciosa para nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
 - Linhas totalmente em branco são ignoradas. Se um ZIP traz mais de uma versão da mesma competência, só a de maior sufixo `_v` é convertida.
-- As colunas `versao` (sufixo `_v` do ZIP), `competencia` (AAAAMM, igual a `ano` e `mes` juntos), `mes` e `_origem` são acrescentadas pelo conversor.
-- `dt_competencia` é a coluna do arquivo, mantida como texto.
+- As colunas `versao` (inteiro de 64 bits, o sufixo `_v` do ZIP), `competencia` (data do primeiro dia do mês do ZIP; o ano coincide com a partição `ano`) e `_origem` são acrescentadas pelo conversor.
+- `data_competencia` é a coluna do arquivo, convertida para data (o primeiro dia do mês `AAAAMM`).
+- Nomes de antes do contrato (lake anterior ao contrato de colunas, até a reconstrução do lake): `co_procedimento_principal` → `codigo_procedimento_principal`, `co_registro_principal` → `codigo_registro_principal`, `co_procedimento_compativel` → `codigo_procedimento_compativel`, `co_registro_compativel` → `codigo_registro_compativel`, `tp_compatibilidade` → `tipo_compatibilidade`, `dt_competencia` → `data_competencia`, `qt_permitida` → `quantidade_permitida`. As colunas `competencia` e `versao` mantêm o nome; `competencia` passa de texto `AAAAMM` a data e os demais tipos também mudaram, como descrito acima. A coluna de membro `mes` (texto `MM`) deixa de existir: o mês está em `competencia`.
 
 ## Cuidados de uso
 
 - **Cada competência é uma fotografia completa, não um incremento.** Sem filtrar `competencia`, o mesmo registro aparece uma vez por competência (esta tabela soma 2.203.035 linhas nas 227 competências convertidas, contra 12.765 em 2026-11). Filtre uma competência ou compare competências explicitamente.
-- A chave só é única com `tp_compatibilidade`: o mesmo par pode aparecer com mais de um tipo (117 pares repetidos sem o tipo, em 2025-01, 2025-02, 2025-08, 2025-09 e 2026-08 a 2026-11).
+- A chave só é única com `tipo_compatibilidade`: o mesmo par pode aparecer com mais de um tipo (117 pares repetidos sem o tipo, em 2025-01, 2025-02, 2025-08, 2025-09 e 2026-08 a 2026-11).
 - Os tipos `4` e `5` não têm significado na planilha oficial (que só prevê `1`, `2` e `3`); use-os com cautela.
 - **Junte sempre pela mesma competência.** Códigos, nomes e valores mudam de uma competência para outra; unir tabelas de competências diferentes dá resultados que nunca existiram no SIGTAP.
 

@@ -12,7 +12,7 @@ dataset:
   unidade: "um grupo de habilitações vigente na competência"
   granularidade: {espacial: "nacional (sem recorte geográfico)", temporal: competência mensal}
   formato_bruto: "ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP"
-  lake: {estado: convertido, particoes: [ano], chave: [competencia, nu_grupo_habilitacao], colunas: 7}
+  lake: {estado: convertido, particoes: [ano], chave: [competencia, codigo_grupo_habilitacao], colunas: 5}
   unidades_de_medida:
     versao: "AAMMDDHHMM (identificador da publicação, sem unidade)"
   dados_pessoais: nenhum
@@ -44,8 +44,8 @@ Grupos de habilitações exigidas em conjunto: um procedimento ligado a um grupo
 | Formato bruto | ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP |
 | Estado no lake | convertido |
 | Partições | `ano` |
-| Chave | `competencia`, `nu_grupo_habilitacao` |
-| Colunas | 7 |
+| Chave | `competencia`, `codigo_grupo_habilitacao` |
+| Colunas | 5 |
 | Unidades de medida | `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
@@ -64,7 +64,7 @@ Grupos de habilitações exigidas em conjunto: um procedimento ligado a um grupo
 - Unidade de análise: um grupo de habilitações vigente na competência.
 - Linhas por competência: 10 em 2008-01, 31 em 2026-11; entre as 227 competências convertidas para esta página, de 10 a 31. Cada competência traz a tabela inteira, não só o que mudou.
 - Em 2026-11 são 31 grupos (10 em 2008-01). O grupo foi criado em 2008-03 porque a habilitação do procedimento pode exigir várias habilitações em conjunto, e não só uma (LEIA_ME).
-- Esta tabela não traz `dt_competencia`.
+- Esta tabela não traz `data_competencia`.
 
 ## Variáveis
 
@@ -72,22 +72,21 @@ As descrições seguem a planilha oficial de layout do ZIP ('DATASUS - Tabela de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `nu_grupo_habilitacao` | `NU_GRUPO_HABILITACAO` | texto | Número do grupo de habilitação (4 dígitos) | — | todo |
-| `no_grupo_habilitacao` | `NO_GRUPO_HABILITACAO` | texto | Nome curto do grupo (até 20 caracteres), normalmente as habilitações que o compõem, como `0801 e 0803` | — | todo |
-| `ds_grupo_habilitacao` | `DS_GRUPO_HABILITACAO` | texto | Descrição longa do grupo (até 250 caracteres) | — | todo |
-| `versao` | — (nome do ZIP) | inteiro | Versão da publicação: sufixo `_v` do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04) | AAMMDDHHMM; 0 = sem sufixo | todo |
-| `competencia` | — (conversor) | texto | Competência (AAAAMM) do ZIP de que a linha veio; igual a `ano` e `mes` juntos | AAAAMM | todo |
-| `mes` | — (conversor) | texto | Mês da competência (`MM`, texto de 2 dígitos), gravado pelo conversor; com `ano` (a partição) dá a competência | 01 a 12 | todo |
-| `_origem` | — (conversor) | texto | Chave do ZIP de origem da linha: o nome do ZIP sem a extensão e sem o carimbo `@AAAAMMDD` (por exemplo `TabelaUnificada_202610_v2610271043`), gravada pelo conversor | texto | todo |
+| `competencia` | `competencia` | data | Competência (mês) do ZIP de que a linha veio, como primeiro dia do mês; a fonte a escreve AAAAMM no nome do ZIP. Coluna do conversor, que não existe na tabela da fonte. | — | 2008 a 2026 |
+| `versao` | `versao` | inteiro | Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor. | — | 2008 a 2026 |
+| `codigo_grupo_habilitacao` | `NU_GRUPO_HABILITACAO` | texto | Número do grupo de habilitação (4 dígitos). | — | 2008 a 2026 |
+| `nome_grupo_habilitacao` | `NO_GRUPO_HABILITACAO` | texto | Nome curto do grupo (até 20 caracteres), normalmente as habilitações que o compõem, como 0801 e 0803. | — | 2008 a 2026 |
+| `descricao_grupo_habilitacao` | `DS_GRUPO_HABILITACAO` | texto | Descrição longa do grupo (até 250 caracteres). | — | 2008 a 2026 |
 
 ## No lake
 
-- Dataset `sigtap/tb_grupo_habilitacao`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (AAAAMM) e em `mes` (texto de 2 dígitos, `05`).
+- Dataset `sigtap/tb_grupo_habilitacao`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (data do primeiro dia do mês); o Parquet não tem mais a coluna `mes`.
 - O conversor lê cada linha de largura fixa com o layout do próprio ZIP, aparando espaços nas pontas; campo em branco vira nulo e texto é decodificado de ISO-8859-1 para UTF-8.
-- Colunas numéricas viram inteiros ou decimais conforme o layout; valor que não converte vira nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
+- O Parquet é tipado pelo contrato de colunas `contratos/tb_grupo_habilitacao.columns.toml` (versão 2): nomes, tipos, descrição e unidade de cada coluna estão nele e na tabela acima. Uma coluna do layout que o contrato não declara, ou um valor que não converte para o tipo, faz a conversão da competência falhar (a mensagem traz a coluna e exemplos); não há mais conversão silenciosa para nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
 - Linhas totalmente em branco são ignoradas. Se um ZIP traz mais de uma versão da mesma competência, só a de maior sufixo `_v` é convertida.
-- As colunas `versao` (sufixo `_v` do ZIP), `competencia` (AAAAMM, igual a `ano` e `mes` juntos), `mes` e `_origem` são acrescentadas pelo conversor.
-- O layout desta tabela não tem `DT_COMPETENCIA`; a competência só consta da coluna `competencia` (e de `ano` e `mes`).
+- As colunas `versao` (inteiro de 64 bits, o sufixo `_v` do ZIP), `competencia` (data do primeiro dia do mês do ZIP; o ano coincide com a partição `ano`) e `_origem` são acrescentadas pelo conversor.
+- O layout desta tabela não tem `DT_COMPETENCIA`; a competência só consta da coluna `competencia` (e da partição `ano`).
+- Nomes de antes do contrato (lake anterior ao contrato de colunas, até a reconstrução do lake): `nu_grupo_habilitacao` → `codigo_grupo_habilitacao`, `no_grupo_habilitacao` → `nome_grupo_habilitacao`, `ds_grupo_habilitacao` → `descricao_grupo_habilitacao`. As colunas `competencia` e `versao` mantêm o nome; `competencia` passa de texto `AAAAMM` a data e os demais tipos também mudaram, como descrito acima. A coluna de membro `mes` (texto `MM`) deixa de existir: o mês está em `competencia`.
 
 ## Cuidados de uso
 

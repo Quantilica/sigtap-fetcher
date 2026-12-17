@@ -1,7 +1,7 @@
 {
   "fonte": "sigtap",
   "dataset": "tb_procedimento",
-  "gerado_em": "2026-11-18T16:19:40+00:00",
+  "gerado_em": "2026-12-17T17:01:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,7 +9,7 @@
     {
       "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
@@ -23,145 +23,129 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_procedimento",
+      "nome": "codigo_procedimento",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "no_procedimento",
+      "nome": "nome_procedimento",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "tp_complexidade",
+      "nome": "tipo_complexidade",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "tp_sexo",
+      "nome": "sexo",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "qt_maxima_execucao",
+      "nome": "quantidade_maxima_execucao",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "qt_dias_permanencia",
+      "nome": "quantidade_dias_permanencia",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "qt_pontos",
+      "nome": "quantidade_pontos",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_idade_minima",
+      "nome": "idade_minima_meses",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_idade_maxima",
+      "nome": "idade_maxima_meses",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_sh",
+      "nome": "valor_servico_hospitalar",
       "tipos": [
-        "double"
+        "decimal128(14, 2)"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_sa",
+      "nome": "valor_servico_ambulatorial",
       "tipos": [
-        "double"
+        "decimal128(14, 2)"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_sp",
+      "nome": "valor_servico_profissional",
       "tipos": [
-        "double"
+        "decimal128(14, 2)"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_financiamento",
+      "nome": "codigo_financiamento",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_rubrica",
+      "nome": "codigo_rubrica",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "dt_competencia",
+      "nome": "data_competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "mes",
+      "nome": "quantidade_tempo_permanencia",
       "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "_origem",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "qt_tempo_permanencia",
-      "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2012",
       "periodo_fim": "2026"

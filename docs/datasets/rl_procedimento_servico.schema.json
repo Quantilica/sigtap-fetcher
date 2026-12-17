@@ -1,7 +1,7 @@
 {
   "fonte": "sigtap",
   "dataset": "rl_procedimento_servico",
-  "gerado_em": "2026-11-18T16:19:40+00:00",
+  "gerado_em": "2026-12-17T17:01:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,7 +9,7 @@
     {
       "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
@@ -23,49 +23,33 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_procedimento",
+      "nome": "codigo_procedimento",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_servico",
+      "nome": "codigo_servico",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_classificacao",
+      "nome": "codigo_classificacao",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "dt_competencia",
+      "nome": "data_competencia",
       "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "mes",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "_origem",
-      "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"

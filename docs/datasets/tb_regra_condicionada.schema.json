@@ -1,7 +1,7 @@
 {
   "fonte": "sigtap",
   "dataset": "tb_regra_condicionada",
-  "gerado_em": "2026-11-18T16:19:40+00:00",
+  "gerado_em": "2026-12-17T17:01:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,7 +9,7 @@
     {
       "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2012",
       "periodo_fim": "2026"
@@ -23,41 +23,25 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_regra_condicionada",
+      "nome": "codigo_regra_condicionada",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2012",
       "periodo_fim": "2026"
     },
     {
-      "nome": "no_regra_condicionada",
+      "nome": "nome_regra_condicionada",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2012",
       "periodo_fim": "2026"
     },
     {
-      "nome": "ds_regra_condicionada",
+      "nome": "descricao_regra_condicionada",
       "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2012",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "mes",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2012",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "_origem",
-      "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2012",
       "periodo_fim": "2026"

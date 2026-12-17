@@ -1,7 +1,7 @@
 {
   "fonte": "sigtap",
   "dataset": "rl_excecao_compatibilidade",
-  "gerado_em": "2026-11-18T16:19:40+00:00",
+  "gerado_em": "2026-12-17T17:01:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,7 +9,7 @@
     {
       "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
@@ -23,73 +23,57 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_procedimento_restricao",
+      "nome": "codigo_procedimento_restricao",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_procedimento_principal",
+      "nome": "codigo_procedimento_principal",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_registro_principal",
+      "nome": "codigo_registro_principal",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_procedimento_compativel",
+      "nome": "codigo_procedimento_compativel",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_registro_compativel",
+      "nome": "codigo_registro_compativel",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "tp_compatibilidade",
+      "nome": "tipo_compatibilidade",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "dt_competencia",
+      "nome": "data_competencia",
       "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "mes",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "_origem",
-      "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"

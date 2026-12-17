@@ -1,7 +1,7 @@
 {
   "fonte": "sigtap",
   "dataset": "tb_cid",
-  "gerado_em": "2026-11-18T16:19:40+00:00",
+  "gerado_em": "2026-12-17T17:01:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,7 +9,7 @@
     {
       "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
@@ -23,65 +23,49 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "co_cid",
+      "nome": "codigo_cid",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "no_cid",
+      "nome": "nome_cid",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "tp_agravo",
+      "nome": "tipo_agravo",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "tp_sexo",
+      "nome": "sexo",
       "tipos": [
-        "string"
+        "large_string"
       ],
       "periodo_inicio": "2008",
       "periodo_fim": "2026"
     },
     {
-      "nome": "mes",
+      "nome": "estadiavel",
       "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "_origem",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2008",
-      "periodo_fim": "2026"
-    },
-    {
-      "nome": "tp_estadio",
-      "tipos": [
-        "string"
+        "bool"
       ],
       "periodo_inicio": "2011",
       "periodo_fim": "2026"
     },
     {
-      "nome": "vl_campos_irradiados",
+      "nome": "quantidade_campos_irradiados",
       "tipos": [
-        "int64"
+        "int32"
       ],
       "periodo_inicio": "2011",
       "periodo_fim": "2026"

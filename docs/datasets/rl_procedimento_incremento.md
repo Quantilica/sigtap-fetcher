@@ -12,11 +12,11 @@ dataset:
   unidade: "um incremento percentual de um procedimento por habilitação"
   granularidade: {espacial: "nacional (sem recorte geográfico)", temporal: competência mensal}
   formato_bruto: "ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP"
-  lake: {estado: convertido, particoes: [ano], chave: [competencia, co_procedimento, co_habilitacao], colunas: 10}
+  lake: {estado: convertido, particoes: [ano], chave: [competencia, codigo_procedimento, codigo_habilitacao], colunas: 8}
   unidades_de_medida:
-    vl_percentual_sh: "%"
-    vl_percentual_sa: "%"
-    vl_percentual_sp: "%"
+    percentual_servico_hospitalar: "%"
+    percentual_servico_ambulatorial: "%"
+    percentual_servico_profissional: "%"
     versao: "AAMMDDHHMM (identificador da publicação, sem unidade)"
   dados_pessoais: nenhum
   eras: []
@@ -47,9 +47,9 @@ Percentuais de incremento sobre os valores hospitalar, ambulatorial e profission
 | Formato bruto | ZIP mensal com arquivos TXT de largura fixa, ISO-8859-1, sem separador, um arquivo por tabela; o layout vem em arquivos de texto no próprio ZIP |
 | Estado no lake | convertido |
 | Partições | `ano` |
-| Chave | `competencia`, `co_procedimento`, `co_habilitacao` |
-| Colunas | 10 |
-| Unidades de medida | `vl_percentual_sh`: %; `vl_percentual_sa`: %; `vl_percentual_sp`: %; `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
+| Chave | `competencia`, `codigo_procedimento`, `codigo_habilitacao` |
+| Colunas | 8 |
+| Unidades de medida | `percentual_servico_hospitalar`: %; `percentual_servico_ambulatorial`: %; `percentual_servico_profissional`: %; `versao`: AAMMDDHHMM (identificador da publicação, sem unidade) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-15 |
@@ -74,25 +74,24 @@ As descrições seguem a planilha oficial de layout do ZIP ('DATASUS - Tabela de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `co_procedimento` | `CO_PROCEDIMENTO` | texto | Código do procedimento, 10 dígitos: os seis primeiros dão grupo (2), subgrupo (2) e forma de organização (2); os quatro últimos identificam o procedimento dentro da forma de organização | — | todo |
-| `co_habilitacao` | `CO_HABILITACAO` | texto | Habilitação que dá direito ao incremento; liga com `tb_habilitacao` | — | todo |
-| `vl_percentual_sh` | `VL_PERCENTUAL_SH` | decimal | Percentual de incremento sobre o serviço hospitalar (SH); a fonte grava duas casas implícitas, o conversor divide por 100 | % (20,0 = 20%) | todo |
-| `vl_percentual_sa` | `VL_PERCENTUAL_SA` | decimal | Percentual de incremento sobre o serviço ambulatorial (SA), mesma escala | % (20,0 = 20%) | todo |
-| `vl_percentual_sp` | `VL_PERCENTUAL_SP` | decimal | Percentual de incremento sobre o serviço profissional (SP), mesma escala | % (20,0 = 20%) | todo |
-| `dt_competencia` | `DT_COMPETENCIA` | texto | Competência de validade do registro (AAAAMM). Igual à coluna `competencia` em todas as linhas conferidas | AAAAMM | todo |
-| `versao` | — (nome do ZIP) | inteiro | Versão da publicação: sufixo `_v` do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04) | AAMMDDHHMM; 0 = sem sufixo | todo |
-| `competencia` | — (conversor) | texto | Competência (AAAAMM) do ZIP de que a linha veio; igual a `ano` e `mes` juntos | AAAAMM | todo |
-| `mes` | — (conversor) | texto | Mês da competência (`MM`, texto de 2 dígitos), gravado pelo conversor; com `ano` (a partição) dá a competência | 01 a 12 | todo |
-| `_origem` | — (conversor) | texto | Chave do ZIP de origem da linha: o nome do ZIP sem a extensão e sem o carimbo `@AAAAMMDD` (por exemplo `TabelaUnificada_202610_v2610271043`), gravada pelo conversor | texto | todo |
+| `competencia` | `competencia` | data | Competência (mês) do ZIP de que a linha veio, como primeiro dia do mês; a fonte a escreve AAAAMM no nome do ZIP. Coluna do conversor, que não existe na tabela da fonte. | — | 2008 a 2026 |
+| `versao` | `versao` | inteiro | Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor. | — | 2008 a 2026 |
+| `codigo_procedimento` | `CO_PROCEDIMENTO` | texto | Código do procedimento, 10 dígitos: os seis primeiros dão grupo (2), subgrupo (2) e forma de organização (2); os quatro últimos identificam o procedimento dentro da forma de organização. | — | 2008 a 2026 |
+| `codigo_habilitacao` | `CO_HABILITACAO` | texto | Habilitação que dá direito ao incremento; liga com tb_habilitacao. | — | 2008 a 2026 |
+| `percentual_servico_hospitalar` | `VL_PERCENTUAL_SH` | número | Percentual de incremento sobre o serviço hospitalar (SH); a fonte grava duas casas implícitas, o conversor divide por 100. Códigos e observações: % (20,0 = 20%). | % | 2008 a 2026 |
+| `percentual_servico_ambulatorial` | `VL_PERCENTUAL_SA` | número | Percentual de incremento sobre o serviço ambulatorial (SA), mesma escala. Códigos e observações: % (20,0 = 20%). | % | 2008 a 2026 |
+| `percentual_servico_profissional` | `VL_PERCENTUAL_SP` | número | Percentual de incremento sobre o serviço profissional (SP), mesma escala. Códigos e observações: % (20,0 = 20%). | % | 2008 a 2026 |
+| `data_competencia` | `DT_COMPETENCIA` | data | Competência de validade do registro (AAAAMM). Igual à coluna competencia em todas as linhas conferidas. | — | 2008 a 2026 |
 
 ## No lake
 
-- Dataset `sigtap/rl_procedimento_incremento`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (AAAAMM) e em `mes` (texto de 2 dígitos, `05`).
+- Dataset `sigtap/rl_procedimento_incremento`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (data do primeiro dia do mês); o Parquet não tem mais a coluna `mes`.
 - O conversor lê cada linha de largura fixa com o layout do próprio ZIP, aparando espaços nas pontas; campo em branco vira nulo e texto é decodificado de ISO-8859-1 para UTF-8.
-- Colunas numéricas viram inteiros ou decimais conforme o layout; valor que não converte vira nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
+- O Parquet é tipado pelo contrato de colunas `contratos/rl_procedimento_incremento.columns.toml` (versão 2): nomes, tipos, descrição e unidade de cada coluna estão nele e na tabela acima. Uma coluna do layout que o contrato não declara, ou um valor que não converte para o tipo, faz a conversão da competência falhar (a mensagem traz a coluna e exemplos); não há mais conversão silenciosa para nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
 - Linhas totalmente em branco são ignoradas. Se um ZIP traz mais de uma versão da mesma competência, só a de maior sufixo `_v` é convertida.
-- As colunas `versao` (sufixo `_v` do ZIP), `competencia` (AAAAMM, igual a `ano` e `mes` juntos), `mes` e `_origem` são acrescentadas pelo conversor.
-- `dt_competencia` é a coluna do arquivo, mantida como texto.
+- As colunas `versao` (inteiro de 64 bits, o sufixo `_v` do ZIP), `competencia` (data do primeiro dia do mês do ZIP; o ano coincide com a partição `ano`) e `_origem` são acrescentadas pelo conversor.
+- `data_competencia` é a coluna do arquivo, convertida para data (o primeiro dia do mês `AAAAMM`).
+- Nomes de antes do contrato (lake anterior ao contrato de colunas, até a reconstrução do lake): `dt_competencia` → `data_competencia`, `co_procedimento` → `codigo_procedimento`, `co_habilitacao` → `codigo_habilitacao`, `vl_percentual_sh` → `percentual_servico_hospitalar`, `vl_percentual_sa` → `percentual_servico_ambulatorial`, `vl_percentual_sp` → `percentual_servico_profissional`. As colunas `competencia` e `versao` mantêm o nome; `competencia` passa de texto `AAAAMM` a data e os demais tipos também mudaram, como descrito acima. A coluna de membro `mes` (texto `MM`) deixa de existir: o mês está em `competencia`.
 
 ## Cuidados de uso
 
