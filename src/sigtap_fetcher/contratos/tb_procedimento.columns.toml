@@ -1,0 +1,141 @@
+# Contrato de colunas do dataset sigtap/tb_procedimento.
+# Lido por sigtap_fetcher.lake.contrato(); descreve a tabela de largura fixa do ZIP mensal (ISO-8859-1, o layout vem em
+# tb_procedimento_layout.txt) e o Parquet tipado que o conversor grava (um arquivo por ano, com todas as competências do ano).
+# O conversor corta cada linha pelo layout do ZIP, apara os espaços e entrega texto; campo em branco é nulo. Ele acrescenta
+# competencia (a competência AAAAMM do ZIP) e versao (o sufixo _v do nome do ZIP, AAMMDDHHMM; 0 sem sufixo) e, nas colunas de
+# valor, põe o ponto decimal na escala implícita (centavos em valor_*, duas casas em percentual_*). O contrato dá o resto.
+# Os 9999 que a fonte usa como 'não se aplica' ficam como número, sem sentinela. Falha de cast derruba a competência.
+
+[dataset]
+id = "tb_procedimento"
+contract_version = 2
+colunas_extras = "erro"
+max_invalid_frac = 0.0
+
+[[coluna]]
+nome = "competencia"
+nome_na_fonte = ["competencia"]
+tipo = "date"
+formato = "aaaamm"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Competência (mês) do ZIP de que a linha veio, como primeiro dia do mês; a fonte a escreve AAAAMM no nome do ZIP. Coluna do conversor, que não existe na tabela da fonte."
+
+[[coluna]]
+nome = "versao"
+nome_na_fonte = ["versao"]
+tipo = "int64"
+obrigatoria = true
+descricao = "Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor."
+
+[[coluna]]
+nome = "codigo_procedimento"
+nome_na_fonte = ["CO_PROCEDIMENTO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do procedimento, 10 dígitos: os seis primeiros dão grupo (2), subgrupo (2) e forma de organização (2); os quatro últimos identificam o procedimento dentro da forma de organização."
+
+[[coluna]]
+nome = "nome_procedimento"
+nome_na_fonte = ["NO_PROCEDIMENTO"]
+tipo = "string"
+descricao = "Nome descritivo do procedimento (até 250 caracteres)."
+
+[[coluna]]
+nome = "tipo_complexidade"
+nome_na_fonte = ["TP_COMPLEXIDADE"]
+tipo = "string"
+descricao = "Complexidade do procedimento. Códigos e observações: 0 não se aplica; 1 atenção básica; 2 média complexidade; 3 alta complexidade."
+
+[[coluna]]
+nome = "sexo"
+nome_na_fonte = ["TP_SEXO"]
+tipo = "string"
+descricao = "Sexo a que o procedimento se aplica. Códigos e observações: M masculino; F feminino; I indiferente (ambos); N não se aplica."
+
+[[coluna]]
+nome = "quantidade_maxima_execucao"
+nome_na_fonte = ["QT_MAXIMA_EXECUCAO"]
+tipo = "int32"
+unidade = "execuções"
+descricao = "Número máximo de execuções permitidas do procedimento. Códigos e observações: 9999 = não se aplica."
+
+[[coluna]]
+nome = "quantidade_dias_permanencia"
+nome_na_fonte = ["QT_DIAS_PERMANENCIA"]
+tipo = "int32"
+unidade = "dias"
+descricao = "Número máximo de dias de internação possíveis. Códigos e observações: 9999 = não se aplica."
+
+[[coluna]]
+nome = "quantidade_pontos"
+nome_na_fonte = ["QT_PONTOS"]
+tipo = "int32"
+unidade = "pontos"
+descricao = "Quantidade de pontos do procedimento. Códigos e observações: 0 = sem pontos."
+
+[[coluna]]
+nome = "idade_minima_meses"
+nome_na_fonte = ["VL_IDADE_MINIMA"]
+tipo = "int32"
+unidade = "meses"
+descricao = "Idade mínima para usar o procedimento, em meses. Códigos e observações: 9999 = não se aplica."
+
+[[coluna]]
+nome = "idade_maxima_meses"
+nome_na_fonte = ["VL_IDADE_MAXIMA"]
+tipo = "int32"
+unidade = "meses"
+descricao = "Idade máxima para usar o procedimento, em meses. Códigos e observações: 9999 = não se aplica; o valor 1571 (130 anos e 11 meses) aparece como teto de idade."
+
+[[coluna]]
+nome = "valor_servico_hospitalar"
+nome_na_fonte = ["VL_SH"]
+tipo = "decimal(14,2)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor do serviço hospitalar (SH) do procedimento, em reais; a fonte grava centavos sem separador e o conversor divide por 100."
+
+[[coluna]]
+nome = "valor_servico_ambulatorial"
+nome_na_fonte = ["VL_SA"]
+tipo = "decimal(14,2)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor do serviço ambulatorial (SA) do procedimento, em reais (mesma escala de valor_servico_hospitalar)."
+
+[[coluna]]
+nome = "valor_servico_profissional"
+nome_na_fonte = ["VL_SP"]
+tipo = "decimal(14,2)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor do serviço profissional (SP) do procedimento, em reais (mesma escala de valor_servico_hospitalar)."
+
+[[coluna]]
+nome = "codigo_financiamento"
+nome_na_fonte = ["CO_FINANCIAMENTO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Tipo de financiamento do procedimento; liga com tb_financiamento. Códigos e observações: 01, 02, 04 a 08 (ver tb_financiamento)."
+
+[[coluna]]
+nome = "codigo_rubrica"
+nome_na_fonte = ["CO_RUBRICA"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Rubrica do procedimento (financiamento + subtipo); nula quando o procedimento não tem rubrica. Liga com tb_rubrica. Códigos e observações: 6 dígitos; os dois primeiros repetem codigo_financiamento."
+
+[[coluna]]
+nome = "data_competencia"
+nome_na_fonte = ["DT_COMPETENCIA"]
+tipo = "date"
+formato = "aaaamm"
+descricao = "Competência de validade do registro (AAAAMM). Igual à coluna competencia em todas as linhas conferidas."
+
+[[coluna]]
+nome = "quantidade_tempo_permanencia"
+nome_na_fonte = ["QT_TEMPO_PERMANENCIA"]
+tipo = "int32"
+unidade = "dias"
+descricao = "Tempo de permanência do procedimento; a fonte não descreve a coluna (ausente da planilha oficial). Códigos e observações: 9999 = não se aplica."

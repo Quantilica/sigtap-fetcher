@@ -1,0 +1,56 @@
+# Contrato de colunas do dataset sigtap/rl_procedimento_sia_sih.
+# Lido por sigtap_fetcher.lake.contrato(); descreve a tabela de largura fixa do ZIP mensal (ISO-8859-1, o layout vem em
+# rl_procedimento_sia_sih_layout.txt) e o Parquet tipado que o conversor grava (um arquivo por ano, com todas as competências do ano).
+# O conversor corta cada linha pelo layout do ZIP, apara os espaços e entrega texto; campo em branco é nulo. Ele acrescenta
+# competencia (a competência AAAAMM do ZIP) e versao (o sufixo _v do nome do ZIP, AAMMDDHHMM; 0 sem sufixo) e, nas colunas de
+# valor, põe o ponto decimal na escala implícita (centavos em valor_*, duas casas em percentual_*). O contrato dá o resto.
+# Os 9999 que a fonte usa como 'não se aplica' ficam como número, sem sentinela. Falha de cast derruba a competência.
+
+[dataset]
+id = "rl_procedimento_sia_sih"
+contract_version = 2
+colunas_extras = "erro"
+max_invalid_frac = 0.0
+
+[[coluna]]
+nome = "competencia"
+nome_na_fonte = ["competencia"]
+tipo = "date"
+formato = "aaaamm"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Competência (mês) do ZIP de que a linha veio, como primeiro dia do mês; a fonte a escreve AAAAMM no nome do ZIP. Coluna do conversor, que não existe na tabela da fonte."
+
+[[coluna]]
+nome = "versao"
+nome_na_fonte = ["versao"]
+tipo = "int64"
+obrigatoria = true
+descricao = "Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor."
+
+[[coluna]]
+nome = "codigo_procedimento"
+nome_na_fonte = ["CO_PROCEDIMENTO"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do procedimento, 10 dígitos: os seis primeiros dão grupo (2), subgrupo (2) e forma de organização (2); os quatro últimos identificam o procedimento dentro da forma de organização."
+
+[[coluna]]
+nome = "codigo_procedimento_sia_sih"
+nome_na_fonte = ["CO_PROCEDIMENTO_SIA_SIH"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do procedimento antigo (SIA ou SIH) que deu origem ao procedimento; liga com tb_sia_sih junto com tipo_procedimento."
+
+[[coluna]]
+nome = "tipo_procedimento"
+nome_na_fonte = ["TP_PROCEDIMENTO"]
+tipo = "string"
+descricao = "Tipo do procedimento de origem. Códigos e observações: A ambulatorial; H hospitalar."
+
+[[coluna]]
+nome = "data_competencia"
+nome_na_fonte = ["DT_COMPETENCIA"]
+tipo = "date"
+formato = "aaaamm"
+descricao = "Competência de validade do registro (AAAAMM). Igual à coluna competencia em todas as linhas conferidas."

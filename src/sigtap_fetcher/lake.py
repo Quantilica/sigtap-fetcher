@@ -1,11 +1,19 @@
-"""Conversor do lake do SIGTAP: um Parquet por tabela e por ano.
+"""Conversor do lake do SIGTAP: um Parquet tipado por tabela e por ano.
 
 Cada tabela do ZIP mensal vira o membro de um grupo do ano
-(``sigtap/<tabela>/ano=AAAA/<tabela>.parquet``), com a competência ``mes`` (texto
-``MM``) como coluna do membro. Mês novo reescreve só o arquivo do ano; competência
-em dia não decodifica o ZIP (com a conversão de uma tabela que ele traz, nem o abre).
-Um build sem ``datasets``, ou de uma tabela ausente em alguns anos, ainda lê o
-diretório central dos ZIPs desses anos (só a lista de membros, nada é descomprimido).
+(``sigtap/<tabela>/ano=AAAA/<tabela>.parquet``); a competência de cada linha está na
+coluna ``competencia`` (data do primeiro dia do mês). Mês novo reescreve só o arquivo do
+ano; competência em dia não decodifica o ZIP (com a conversão de uma tabela que ele
+traz, nem o abre). Um build sem ``datasets``, ou de uma tabela ausente em alguns anos,
+ainda lê o diretório central dos ZIPs desses anos (só a lista de membros, nada é
+descomprimido).
+
+O Parquet é tipado (``quantilica.schema_version`` 2). Cada tabela tem um contrato de
+colunas, empacotado em ``contratos/<tabela>.columns.toml`` e lido por :func:`contrato`:
+ele dá o nome de cada coluna do lake, o nome dela no layout do ZIP e o tipo. O
+conversor corta as linhas de largura fixa pelo layout do ZIP, entrega texto (com o ponto
+decimal posto nas colunas de escala implícita) e o motor tipa; coluna que o contrato não
+declara, ou valor que não converte, falha a competência.
 """
 
 from __future__ import annotations
@@ -16,6 +24,8 @@ import os
 import zipfile
 from contextlib import ExitStack
 from dataclasses import dataclass
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import Any, cast
 
@@ -34,7 +44,11 @@ try:
         output_id,
         sha256_file,
     )
+    from quantilica.analytics.lake_nomes import chave_de_casamento
+    from quantilica.analytics.lake_tipos import TiposError, conform_polars
+    from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         Planned,
         composite_file_key,
@@ -62,9 +76,55 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ID = "sigtap"
 PARTITION_KEYS = ["ano"]
-# Sobe quando a decodificação de uma tabela muda: os membros gravados com outro
-# valor são reconvertidos.
-CONTRACT_VERSION = 1
+CONTRACTS_PACKAGE = "sigtap_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
+#: Colunas de escala implícita: a fonte grava os centavos (``valor_*``) e as duas
+#: casas dos percentuais sem separador; o conversor põe o ponto antes dos dois
+#: últimos dígitos.
+ESCALA_IMPLICITA = {name: 2 for name in (*MONEY_COLUMNS, *PERCENT_COLUMNS)}
+
+
+@cache
+def contrato(tabela: str) -> DataContract:
+    """Contrato de colunas empacotado de ``tabela`` (em cache).
+
+    O contrato é ``contratos/<tabela>.columns.toml`` dentro do pacote, lido por
+    :mod:`importlib.resources` para valer também a partir de uma wheel.
+
+    Raises:
+        FileNotFoundError: A tabela não tem contrato empacotado.
+        ContratoInvalido: O contrato quebra as regras de um contrato tipado.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{tabela}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(f"sem contrato de colunas empacotado para {tabela!r}")
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
+
+def _uma_linha(exc: BaseException, limite: int = 900) -> str:
+    """A mensagem de erro em uma linha, sem perder a coluna e os exemplos do motor."""
+    partes = [linha.strip() for linha in str(exc).splitlines() if linha.strip()]
+    texto = " ".join(partes) if partes else repr(exc)
+    return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+
+
+def _mes_da_entrada(entrada: dict[str, Any]) -> str | None:
+    """Mês (``MM``) da competência de uma entrada do arquivo do ano.
+
+    Sai do nome do ZIP de origem (``origin_file``); a entrada de um arquivo gravado
+    antes do contrato de colunas ainda traz o mês na coluna de membro ``mes``, que o
+    Parquet tipado não tem mais.
+    """
+    achado = COMPETENCIA_RE.search(str(entrada.get("origin_file") or ""))
+    if achado:
+        return achado.group("competencia")[4:6]
+    mes = entrada.get("mes")
+    return str(mes) if mes else None
 
 
 def _extract_layouts_from_zip(zf: zipfile.ZipFile) -> dict[str, list[FixedField]]:
@@ -152,21 +212,16 @@ def _borrow_layout(
     return None
 
 
-_DTYPES: dict[str, Any] = {"str": pl.Utf8, "int": pl.Int64, "decimal": pl.Float64}
+def _com_ponto(valor: str, casas: int) -> str:
+    """``"000000001234"`` com 2 casas implícitas vira ``"0000000012.34"``.
 
-
-def _effective_kind(f: FixedField) -> tuple[str, int]:
-    """Tipo e escala efetivos: ``vl_sh/sa/sp`` sao dinheiro (centavos).
-
-    A heuristica generica trata todo ``vl_*`` como decimal; no SIGTAP ``vl_idade_*``
-    (meses) e ``vl_campos_irradiados`` (contagem) sao inteiros e ``vl_percentual_*``
-    e percentual com duas casas (pontos percentuais: 20.0 = 20 %).
+    Texto que não é só dígitos (lixo da fonte) segue como está e falha no contrato, em
+    vez de virar um número errado.
     """
-    if f.name in PERCENT_COLUMNS:
-        return "decimal", 2
-    if f.kind == "decimal" and f.name not in MONEY_COLUMNS:
-        return "int", 0
-    return f.kind, f.scale
+    if not valor.isdigit():
+        return valor
+    inteira = valor[:-casas] or "0"
+    return f"{inteira}.{valor[-casas:].rjust(casas, '0')}"
 
 
 def _is_table_member(name: str) -> bool:
@@ -206,50 +261,64 @@ def _current_by_competencia(zips: list[Path]) -> list[Path]:
 def parse_fixed_width_lines(
     lines: list[str], layout: list[FixedField], comp: str, ver: int
 ) -> pl.DataFrame:
-    """Parse raw fixed-width lines into a Polars DataFrame using layout definition."""
-    kinds = [(f, *_effective_kind(f)) for f in layout]
-    rows: list[dict[str, Any]] = []
+    """Corta as linhas de largura fixa pelo layout e devolve tudo como texto.
+
+    Campo em branco vira nulo; as colunas de escala implícita (``valor_*``,
+    ``percentual_*``) ganham o ponto decimal. ``competencia`` e ``versao`` vêm do nome
+    do ZIP. Quem tipa é o contrato (:func:`conformar`).
+    """
+    escalas = [(f, ESCALA_IMPLICITA.get(f.name)) for f in layout]
+    colunas: dict[str, list[str | None]] = {"competencia": [], "versao": []}
+    colunas.update({f.name: [] for f in layout})
     for line in lines:
         if not line.strip():
             continue
-        row: dict[str, Any] = {"competencia": comp, "versao": ver}
-        for f, kind, scale in kinds:
+        colunas["competencia"].append(comp)
+        colunas["versao"].append(str(ver))
+        for f, casas in escalas:
             # start is 1-based index
             s_idx = f.start - 1
             e_idx = s_idx + f.width
-            raw_val = line[s_idx:e_idx].strip() if s_idx < len(line) else ""
-            if not raw_val:
-                row[f.name] = None
-            elif kind == "int":
-                try:
-                    row[f.name] = int(raw_val)
-                except ValueError:
-                    row[f.name] = None
-            elif kind == "decimal":
-                try:
-                    num = float(raw_val)
-                    row[f.name] = num / (10**scale) if scale > 0 else num
-                except ValueError:
-                    row[f.name] = None
-            else:
-                row[f.name] = raw_val
-        rows.append(row)
-
-    schema = _frame_schema(layout)
-    if not rows:
-        return pl.DataFrame(schema=schema)
-    return pl.DataFrame(rows, schema=schema, infer_schema_length=None)
+            bruto = line[s_idx:e_idx].strip() if s_idx < len(line) else ""
+            colunas[f.name].append(
+                None if not bruto else _com_ponto(bruto, casas) if casas else bruto
+            )
+    return pl.DataFrame(colunas, schema=dict.fromkeys(colunas, pl.String), orient="col")
 
 
-def _frame_schema(layout: list[FixedField]) -> dict[str, Any]:
-    """Schema explicito das colunas de uma tabela.
+def _faltantes(layout: list[FixedField] | None, tipado: DataContract) -> list[str]:
+    """Colunas do contrato que o layout do ZIP não traz (ficam nulas no membro).
 
-    A inferencia olha so as primeiras linhas e uma coluna vazia nelas virava Null,
-    quebrando no primeiro valor de texto.
+    ``competencia`` e ``versao`` são do conversor e nunca faltam. Sem layout (membro
+    em dia ou sem linhas) não se afirma nada.
     """
-    schema: dict[str, Any] = {"competencia": pl.Utf8, "versao": pl.Int64}
-    schema.update({f.name: _DTYPES[_effective_kind(f)[0]] for f in layout})
-    return schema
+    if layout is None:
+        return []
+    presentes = {chave_de_casamento(f.name) for f in layout}
+    return [
+        c.name
+        for c in tipado.fields
+        if c.name not in ("competencia", "versao")
+        and not any(chave_de_casamento(n) in presentes for n in c.nome_na_fonte)
+    ]
+
+
+def _frame_vazio(tipado: DataContract) -> pl.DataFrame:
+    """Quadro de 0 linhas com todas as colunas do contrato, em texto."""
+    return pl.DataFrame(schema={f.nome_na_fonte[0]: pl.String for f in tipado.fields})
+
+
+def conformar(frame: pl.DataFrame, tabela: str) -> pl.DataFrame:
+    """Tipa o quadro de texto de ``tabela`` pelo contrato dela.
+
+    Raises:
+        ValueError: Coluna fora do contrato, ou valor que não converte (a mensagem
+            traz a coluna, a contagem e exemplos).
+    """
+    try:
+        return cast("pl.DataFrame", conform_polars(frame, contrato(tabela)).data)
+    except TiposError as exc:
+        raise ValueError(_uma_linha(exc)) from exc
 
 
 def _competencia_e_versao(path: Path) -> tuple[str, int] | None:
@@ -402,6 +471,7 @@ class _Conversao:
                     alias=tabela,
                     partition_keys=PARTITION_KEYS,
                     partition_types=partition_types_for(PARTITION_KEYS),
+                    schema_version=SCHEMA_VERSION,
                 ),
                 force=self.force,
             )
@@ -564,7 +634,7 @@ class _Conversao:
             if m.tipo == "preservado" and m.entrada is not None
         }
         meses |= {
-            str(m.entrada.get("mes"))
+            _mes_da_entrada(m.entrada) or ""
             for m in membros
             if m.tipo == "preservado" and m.entrada is not None
         }
@@ -577,7 +647,7 @@ class _Conversao:
             reverse=True,
         )
         for chave, entrada in candidatas:
-            mes = entrada.get("mes")
+            mes = _mes_da_entrada(entrada)
             if chave in presentes or chave in usadas or not mes or mes in meses:
                 continue
             nome = entrada.get("origin_file") or f"{chave}.zip"
@@ -632,6 +702,15 @@ class _Conversao:
         pilha: ExitStack,
         res: ConvertResult,
     ) -> None:
+        try:
+            tipado = contrato(tabela)
+        except FileNotFoundError:
+            res.errors.append(
+                f"{SOURCE_ID}/{tabela} ano={ano}: tabela sem contrato de colunas "
+                f"({tabela}{CONTRACT_SUFFIX}); nao convertida. Declare-a em "
+                "ALL_TABLES e escreva o contrato em contratos/"
+            )
+            return
         writer = self.writer(tabela)
         particoes = {"ano": ano}
         saidas = [output_id(particoes, tabela)]
@@ -645,7 +724,7 @@ class _Conversao:
             # entrada de mesma chave ou, se o ZIP foi regerado com outra versao, a
             # da mesma competencia) ficam como estao.
             for chave, entrada in entradas.items():
-                if chave == z.key or entrada.get("mes") == z.comp[4:6]:
+                if chave == z.key or _mes_da_entrada(entrada) == z.comp[4:6]:
                     membros.append(
                         _Membro(z, "preservado", entrada=dict(entrada, chave=chave))
                     )
@@ -669,8 +748,9 @@ class _Conversao:
                     z.key,
                     z.sha256,
                     layout_version=writer.descriptor.layout_version,
-                    contract_version=CONTRACT_VERSION,
+                    contract_version=tipado.version,
                     origin_outputs=saidas,
+                    contract=tipado,
                 )
             ):
                 membros.append(_Membro(z, "atual", entrada=entradas.get(z.key)))
@@ -711,7 +791,7 @@ class _Conversao:
         }
         opcoes: dict[str, Any] = {
             "partitions": particoes,
-            "contract_version": CONTRACT_VERSION,
+            "contract_version": tipado.version,
             # Nulos exatos por membro: o perfil mensal do core os soma.
             "member_stats": True,
         }
@@ -719,10 +799,11 @@ class _Conversao:
             if writer.is_current_group(tabela, grupo, **opcoes):
                 res.skipped += len(contaveis)
                 return
-            schema = self._schema(arquivo, membros, tabela, pilha, res)
-            out = writer.write_group(tabela, grupo, schema=schema, **opcoes)
+            out = writer.write_group(tabela, grupo, **opcoes)
         except Exception as exc:
-            res.errors.append(f"Erro em {SOURCE_ID}/{tabela} ano={ano}: {exc}")
+            res.errors.append(
+                f"Erro em {SOURCE_ID}/{tabela} ano={ano}: {_uma_linha(exc)}"
+            )
             return
         res.converted += len(contaveis & set(out.written))
         res.skipped += len(contaveis & set(out.kept))
@@ -774,11 +855,13 @@ class _Conversao:
     ) -> GroupMember:
         z = m.zip
         if m.tipo == "preservado":
-            return self._preservado(m, saidas, arquivo)
+            return self._preservado(m, tabela, saidas, arquivo)
+
+        tipado = contrato(tabela)
 
         def dados() -> pl.DataFrame:
             if m.tipo == "vazio":
-                return pl.DataFrame(schema=_frame_schema([]))
+                return conformar(_frame_vazio(tipado), tabela)
             # So chamada para o membro a gravar; o ZIP ja esta aberto, salvo se o
             # arquivo do ano nao confirmou um membro dado como em dia.
             if not z.abrir(pilha):
@@ -788,18 +871,25 @@ class _Conversao:
                 layout, erro = self._layout(z, tabela, conferir=True)
                 if layout is None:
                     raise ValueError(erro)
-            return parse_fixed_width_lines(z.linhas(tabela), layout, z.comp, z.ver)
+            frame = parse_fixed_width_lines(z.linhas(tabela), layout, z.comp, z.ver)
+            try:
+                return conformar(frame, tabela)
+            except ValueError as exc:
+                raise ValueError(f"{z.path.name}: {exc}") from exc
 
         return GroupMember(
             src=z.path,
             data=dados,
             key=z.key,
-            columns={"mes": z.comp[4:6]},
             sha256=z.sha256,
             origin_outputs=saidas,
+            contract=tipado,
+            missing_columns=_faltantes(m.layout, tipado),
         )
 
-    def _preservado(self, m: _Membro, saidas: list[str], arquivo: Path) -> GroupMember:
+    def _preservado(
+        self, m: _Membro, tabela: str, saidas: list[str], arquivo: Path
+    ) -> GroupMember:
         """Membro de um ZIP que falhou: fica o que o arquivo do ano ja tem dele.
 
         Com o mesmo sha, colunas e saidas da entrada, o grupo o considera em dia e
@@ -811,15 +901,18 @@ class _Conversao:
         z, entrada = m.zip, m.entrada
         assert entrada is not None
         chave = entrada["chave"]
-        contrato = entrada.get("contract_version")
+        tipado = contrato(tabela)
+        versao = entrada.get("contract_version")
         proprias = entrada.get("null_counts")
         causa = None
-        if contrato != CONTRACT_VERSION or sorted(entrada.get("outputs") or []) != (
-            sorted(saidas)
+        if (
+            versao != tipado.version
+            or entrada.get("contract_sha256") != tipado.sha256()
+            or sorted(entrada.get("outputs") or []) != sorted(saidas)
         ):
             causa = (
-                "foram gravadas com outro contrato de conversao (versao "
-                f"{contrato}, a atual e {CONTRACT_VERSION}) ou sem a declaracao de "
+                "foram gravadas com outro contrato de colunas (versao "
+                f"{versao}, a atual e {tipado.version}) ou sem a declaracao de "
                 "saidas"
             )
         elif not isinstance(proprias, dict):
@@ -849,9 +942,7 @@ class _Conversao:
 
             def antigas() -> pl.DataFrame:
                 df = pl.read_parquet(arquivo, hive_partitioning=False)
-                df = df.filter(pl.col(ORIGIN_COLUMN) == chave).drop(
-                    ORIGIN_COLUMN, "mes"
-                )
+                df = df.filter(pl.col(ORIGIN_COLUMN) == chave).drop(ORIGIN_COLUMN)
                 # So as colunas que o membro tinha (as demais do arquivo sao nulas
                 # por preenchimento): os nulos por membro saem corretos.
                 return df.select([c for c in df.columns if c in proprias])
@@ -861,71 +952,11 @@ class _Conversao:
             src=z.path,
             data=dados,
             key=chave,
-            columns={"mes": str(entrada.get("mes", z.comp[4:6]))},
             sha256=entrada.get("origin_sha256"),
             origin_outputs=saidas,
+            contract=tipado,
+            missing_columns=list(entrada.get("missing_columns") or []),
         )
-
-    def _schema(
-        self,
-        arquivo: Path,
-        membros: list[_Membro],
-        tabela: str,
-        pilha: ExitStack,
-        res: ConvertResult,
-    ) -> dict[str, Any]:
-        """Uniao das colunas do arquivo do ano e dos membros a gravar.
-
-        O layout de uma tabela ganha colunas no meio do ano (``tb_cid`` em 2011,
-        por exemplo) e o grupo tem um esquema so: o membro que nao traz a coluna a
-        recebe nula. As colunas dos membros em dia saem do rodape do arquivo do
-        ano, sem abrir o ZIP deles. Coluna com tipo diferente entre dois layouts do
-        ano e erro (promover calado, de inteiro a texto, perderia os zeros a
-        esquerda): o grupo falha e os demais seguem.
-        """
-        schema: dict[str, Any] = {}
-        origem: dict[str, str] = {}
-
-        def somar(nome: str, tipo: Any, de: str) -> None:
-            if nome in schema and schema[nome] != tipo:
-                raise ValueError(
-                    f"coluna {nome}: tipo {schema[nome]} em {origem[nome]} e {tipo} "
-                    f"em {de}; o tipo de uma coluna nao pode mudar dentro do ano"
-                )
-            schema[nome] = tipo
-            origem.setdefault(nome, de)
-
-        try:
-            # Com force todo membro e regravado e o tipo do arquivo antigo nao conta,
-            # salvo se um membro preservado volta a ele pelas linhas do arquivo.
-            preserva = any(m.tipo == "preservado" for m in membros)
-            existente = (
-                None if self.force and not preserva else pl.read_parquet_schema(arquivo)
-            )
-        except Exception:
-            existente = None  # sem arquivo (ou ilegivel): nenhum membro esta nele
-        proprias = {ORIGIN_COLUMN, "mes"}
-        for m in membros:
-            if m.tipo in ("atual", "preservado") and existente is not None:
-                # Membro mantido: so as colunas dele (chaves de ``null_counts``), com
-                # os tipos do arquivo. Elas entram no esquema para o grupo preencher
-                # com nulo o membro novo que nao as traz; a coluna de membro removido
-                # nao entra, e o grupo a tira das linhas mantidas.
-                contagem = (m.entrada or {}).get("null_counts")
-                nomes = contagem if isinstance(contagem, dict) else existente
-                for nome in nomes:
-                    if nome in existente and nome not in proprias:
-                        somar(nome, existente[nome], "o arquivo do ano")
-                continue
-            if m.tipo == "atual" and m.layout is None:
-                if self._abrir(m.zip, pilha, res):
-                    m.layout, _ = self._layout(m.zip, tabela, conferir=False)
-            if m.tipo == "vazio":
-                m.layout = []
-            if m.layout is not None:
-                for nome, tipo in _frame_schema(m.layout).items():
-                    somar(nome, tipo, m.zip.path.name)
-        return schema
 
 
 def _pasta_das_tabelas(input_dir: Path) -> Path:
