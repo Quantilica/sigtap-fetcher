@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import shutil
@@ -18,12 +19,41 @@ from quantilica.analytics import lake_audit  # noqa: E402
 from quantilica.analytics.lake import LakeWriter, check_dataset, output_id  # noqa: E402
 from quantilica.core.lake import DatasetDescriptor  # noqa: E402
 
-from sigtap_fetcher.lake import CONTRACT_VERSION, converter  # noqa: E402
+import sigtap_fetcher.lake as lake_mod  # noqa: E402
+from sigtap_fetcher.lake import contrato, converter  # noqa: E402
 
 from .lake_fixtures import build_raw, parquets  # noqa: E402
 
 _L2 = "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,VARCHAR2\nCO_B,2,3,4,VARCHAR2\n"
 _L3 = _L2 + "CO_C,2,5,6,VARCHAR2\n"
+# layout de tabela real (tb_grupo): código e nome de 2 caracteres
+_G2 = (
+    "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_GRUPO,2,1,2,VARCHAR2\nNO_GRUPO,2,3,4,VARCHAR2\n"
+)
+CONTRATO_REAL = contrato("tb_grupo").version
+
+
+def _ler(arquivo: Path) -> pl.DataFrame:
+    """O arquivo do ano, com a coluna ``mes`` (``MM``) derivada de ``competencia``."""
+    df = pl.read_parquet(arquivo, hive_partitioning=False)
+    return df.with_columns(pl.col("competencia").dt.strftime("%m").alias("mes"))
+
+
+def _com_versao_do_contrato(m: pytest.MonkeyPatch, versao: int) -> None:
+    """Troca a versão de todo contrato (o sha256 não muda: só a versão conta)."""
+    base = lake_mod.contrato
+    m.setattr(
+        lake_mod,
+        "contrato",
+        lambda tabela: dataclasses.replace(base(tabela), version=versao),
+    )
+
+
+def _mes(entrada: dict) -> str:
+    """O mês (``MM``) de uma entrada de ``quantilica.members``, do nome do ZIP."""
+    mes = lake_mod._mes_da_entrada(entrada)
+    assert mes is not None
+    return mes
 
 
 def _zip(path: Path, tabelas: dict[str, tuple[str, str]]) -> None:
@@ -111,11 +141,11 @@ def test_competencia_nova_reescreve_so_o_arquivo_do_ano(
     lake = tmp_path / "lake"
     converter.convert(raw, lake, datasets=["tb_grupo"])
     antes = _carimbos(lake)
-    _zip_do_mes(raw, "202701", {"tb_grupo": (_L2, "01AA\n")})
+    _zip_do_mes(raw, "202701", {"tb_grupo": (_G2, "01AA\n")})
     # 202612 é regerado, com outro sha, e o arquivo de 2026 é reescrito.
     _zip(
         raw / "tabelas" / "TabelaUnificada_202612@20261201.zip",
-        {"tb_grupo": (_L2, "01ZZ\n")},
+        {"tb_grupo": (_G2, "01ZZ\n")},
     )
     _sidecars(raw)
 
@@ -135,10 +165,10 @@ def test_competencia_nova_reescreve_so_o_arquivo_do_ano(
         assert depois[arq] == antes[arq]  # outros anos intocados
     arq26 = _arquivo(lake, "tb_grupo", 2026)
     assert depois[arq26] != antes[arq26]
-    df = pl.read_parquet(arq26, hive_partitioning=False)
+    df = _ler(arq26)
     assert sorted(df["mes"].unique().to_list()) == ["10", "11", "12"]
-    assert df.filter(pl.col("mes") == "12")["co_a"].to_list() == ["01"]
-    assert df.filter(pl.col("mes") == "12")["co_b"].to_list() == ["ZZ"]
+    assert df.filter(pl.col("mes") == "12")["codigo_grupo"].to_list() == ["01"]
+    assert df.filter(pl.col("mes") == "12")["nome_grupo"].to_list() == ["ZZ"]
 
 
 def test_competencia_com_sha_alterado_troca_so_as_linhas_dela(
@@ -160,7 +190,7 @@ def test_competencia_com_sha_alterado_troca_so_as_linhas_dela(
     depois = _carimbos(lake)
     assert depois[_arquivo(lake, "tb_x", 2025)] == antes[_arquivo(lake, "tb_x", 2025)]
     assert depois[_arquivo(lake, "tb_x", 2026)] != antes[_arquivo(lake, "tb_x", 2026)]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     por_mes = {m: sorted(g["co_a"].to_list()) for (m,), g in df.group_by("mes")}
     assert por_mes == {"01": ["01"], "02": ["02", "03"]}
 
@@ -179,7 +209,7 @@ def test_coluna_nova_no_meio_do_ano_nao_abre_os_zips_em_dia(
 
     assert (res.converted, res.skipped, res.errors) == (1, 2, [])
     assert aberturas == ["TabelaUnificada_202603@20261101.zip"]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df.schema["co_c"] == pl.String
     assert {m: g["co_c"].to_list() for (m,), g in df.group_by("mes")} == {
         "01": [None],
@@ -203,7 +233,7 @@ def test_zip_que_sai_do_bruto_sai_do_arquivo_do_ano_com_prune_explicito(
     res = converter.convert(raw, lake)
 
     assert not res.errors and res.converted == 0
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df["mes"].to_list() == ["01"]
 
 
@@ -223,7 +253,7 @@ def test_membro_que_passa_a_falhar_nao_apaga_as_linhas_do_arquivo(
 
     assert res.converted == 0
     assert len(res.errors) == 1 and "tb_x" in res.errors[0]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "02"]
 
 
@@ -273,7 +303,7 @@ def test_rodape_do_arquivo_do_ano(raw: Path, tmp_path: Path) -> None:
         "TabelaUnificada_202611_v2611011000",
         "TabelaUnificada_202612",
     ]
-    assert membros["TabelaUnificada_202612"]["mes"] == "12"
+    assert _mes(membros["TabelaUnificada_202612"]) == "12"
     descritor = json.loads(
         (tmp_path / "lake/sigtap/tb_grupo/_dataset.json").read_text(encoding="utf-8")
     )
@@ -300,14 +330,14 @@ def test_origem_completa_para_o_zip_em_cada_tabela(raw: Path, tmp_path: Path) ->
         )
 
     grupo = writer("tb_grupo")
-    assert grupo.origin_complete(zip_2026, contract_version=CONTRACT_VERSION)
-    assert grupo.origin_outputs(zip_2026, contract_version=CONTRACT_VERSION) == [
+    assert grupo.origin_complete(zip_2026, contract_version=CONTRATO_REAL)
+    assert grupo.origin_outputs(zip_2026, contract_version=CONTRATO_REAL) == [
         output_id({"ano": 2026}, "tb_grupo")
     ]
     # tb_procedimento não está nesse ZIP, mas 2026 tem a tabela em outros: o ZIP
     # consta como membro de 0 linhas e está inteiro no lake.
     assert writer("tb_procedimento").origin_complete(
-        zip_2026, contract_version=CONTRACT_VERSION
+        zip_2026, contract_version=CONTRATO_REAL
     )
 
 
@@ -345,12 +375,12 @@ def test_tabela_ausente_ou_vazia_vira_membro_sem_linhas(tmp_path: Path) -> None:
 
     assert res.errors == []
     arquivo = _arquivo(lake, "tb_y", 2026)
-    df = pl.read_parquet(arquivo, hive_partitioning=False)
+    df = _ler(arquivo)
     assert df["mes"].to_list() == ["01"] and df["co_a"].to_list() == ["01"]
     membros = json.loads(
         pq.ParquetFile(arquivo).metadata.metadata[b"quantilica.members"]
     )
-    assert {m["mes"]: m["rows"] for m in membros.values()} == {
+    assert {_mes(m): m["rows"] for m in membros.values()} == {
         "01": 1,
         "02": 0,
         "03": 0,
@@ -415,16 +445,13 @@ def test_zip_ilegivel_preserva_as_linhas_e_nova_versao_nao_duplica(
     res = converter.convert(raw, lake)
 
     assert len(res.errors) == 1 and "202601" in res.errors[0]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     por_mes = {m: sorted(g["co_a"].to_list()) for (m,), g in df.group_by("mes")}
     assert por_mes == {"01": ["01"], "02": ["02", "04"]}  # sem duplicar o 02
     # O erro volta a cada build e o arquivo segue igual.
     res2 = converter.convert(raw, lake)
     assert res2.errors == res.errors
-    assert (
-        pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False).height
-        == 3
-    )
+    assert _ler(_arquivo(lake, "tb_x", 2026)).height == 3
 
 
 def test_competencia_regerada_sem_layout_mantem_as_linhas_da_versao_anterior(
@@ -442,7 +469,7 @@ def test_competencia_regerada_sem_layout_mantem_as_linhas_da_versao_anterior(
     res = converter.convert(raw, lake)
 
     assert len(res.errors) == 1 and "tb_x" in res.errors[0]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "02"]
     assert df.filter(pl.col("mes") == "02")["co_b"].to_list() == ["BB"]
 
@@ -479,7 +506,7 @@ def test_ano_sem_zip_no_bruto_e_mantido_e_avisado_por_padrao(
     )
     _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     converter.convert(raw, lake)
-    antes = pl.read_parquet(_arquivo(lake, "tb_x", 2025), hive_partitioning=False)
+    antes = _ler(_arquivo(lake, "tb_x", 2025))
 
     saindo.unlink()
     with caplog.at_level("WARNING", logger="sigtap_fetcher"):
@@ -488,7 +515,7 @@ def test_ano_sem_zip_no_bruto_e_mantido_e_avisado_por_padrao(
     assert res.errors == []
     assert _arquivo(lake, "tb_x", 2025).is_file()
     assert _arquivo(lake, "tb_y", 2025).is_file()
-    depois = pl.read_parquet(_arquivo(lake, "tb_x", 2025), hive_partitioning=False)
+    depois = _ler(_arquivo(lake, "tb_x", 2025))
     assert depois.equals(antes)
     avisos = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert len(avisos) == 1
@@ -556,7 +583,7 @@ def test_competencia_regerada_sem_a_tabela_perde_as_linhas_antigas(
     res = converter.convert(raw, lake)
 
     assert res.errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df["mes"].to_list() == ["01"]
     # E se era o unico ZIP com dado da tabela no ano, o arquivo sai.
     _zip_do_mes(raw, "202601", {"tb_z": (_L2, "01ZZ\n")})
@@ -584,18 +611,35 @@ def test_sha_do_zip_e_calculado_uma_vez_e_nao_por_tabela(
     assert bruto_lido.count("hash") == 2  # um por ZIP, nao 2 x 4 tabelas
 
 
-def test_tipo_que_muda_entre_layouts_do_ano_e_erro_do_grupo(tmp_path: Path) -> None:
+_PONTOS = (
+    "Coluna,Tamanho,Inicio,Fim,Tipo\n"
+    "CO_PROCEDIMENTO,2,1,2,VARCHAR2\nQT_PONTOS,3,3,5,NUMBER\n"
+)
+
+
+def test_valor_que_nao_converte_falha_so_o_grupo_dizendo_a_coluna(
+    tmp_path: Path,
+) -> None:
     raw, lake = tmp_path / "raw", tmp_path / "lake"
-    numerico = "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,NUMBER\n"
-    # int em janeiro e texto em fevereiro: promover calado perderia o zero de "01".
-    _zip_do_mes(raw, "202601", {"tb_x": (numerico, "01\n"), "tb_ok": (_L2, "01AA\n")})
-    _zip_do_mes(raw, "202602", {"tb_x": (_L2, "AABB\n"), "tb_ok": (_L2, "02BB\n")})
+    # "ab" não é número: o contrato de tb_procedimento falha o ano, e promover a
+    # coluna a texto perderia o tipo; os outros grupos seguem.
+    _zip_do_mes(
+        raw,
+        "202601",
+        {"tb_procedimento": (_PONTOS, "01123\n"), "tb_ok": (_L2, "01AA\n")},
+    )
+    _zip_do_mes(
+        raw,
+        "202602",
+        {"tb_procedimento": (_PONTOS, "02ab \n"), "tb_ok": (_L2, "02BB\n")},
+    )
 
     res = converter.convert(raw, lake)
 
     assert len(res.errors) == 1
-    assert "tb_x" in res.errors[0] and "co_a" in res.errors[0]
-    assert not _arquivo(lake, "tb_x", 2026).exists()
+    assert "tb_procedimento" in res.errors[0]
+    assert "quantidade_pontos" in res.errors[0] and "ab" in res.errors[0]
+    assert not _arquivo(lake, "tb_procedimento", 2026).exists()
     assert _arquivo(lake, "tb_ok", 2026).is_file()  # os outros grupos seguem
 
 
@@ -651,7 +695,7 @@ def test_erro_ao_calcular_o_sha_de_um_zip_nao_aborta_o_convert(
 
     assert len(res.errors) == 1 and "202602" in res.errors[0]  # uma vez por ZIP
     for tabela in ("tb_x", "tb_y"):
-        df = pl.read_parquet(_arquivo(lake, tabela, 2026), hive_partitioning=False)
+        df = _ler(_arquivo(lake, tabela, 2026))
         assert sorted(df["mes"].to_list()) == ["01", "02"]  # linhas preservadas
         assert _arquivo(lake, tabela, 2025).is_file()  # outros anos seguem
 
@@ -670,7 +714,7 @@ def test_force_com_zip_ilegivel_preserva_as_linhas_dele(tmp_path: Path) -> None:
     res = converter.convert(raw, lake, force=True)
 
     assert len(res.errors) == 1 and "202601" in res.errors[0]
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     por_mes = {m: g for (m,), g in df.group_by("mes")}
     assert por_mes["01"]["co_c"].to_list() == ["bb"]  # as linhas antigas, intactas
     assert por_mes["02"]["co_a"].to_list() == ["02"]
@@ -679,13 +723,12 @@ def test_force_com_zip_ilegivel_preserva_as_linhas_dele(tmp_path: Path) -> None:
 def test_preservar_com_contrato_antigo_falha_dizendo_a_causa(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import sigtap_fetcher.lake as lake_mod
 
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     ruim = _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
     _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
     with monkeypatch.context() as m:
-        m.setattr(lake_mod, "CONTRACT_VERSION", CONTRACT_VERSION - 1)
+        _com_versao_do_contrato(m, 1)
         converter.convert(raw, lake)
 
     ruim.write_bytes(b"nao e zip")
@@ -715,7 +758,7 @@ def test_zip_com_nome_fora_do_padrao_e_erro_e_nao_duplica_o_mes(
 
     assert len(primeira.errors) == 1 and "copia 202610.zip" in primeira.errors[0]
     assert segunda.errors == primeira.errors  # determinístico
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df["mes"].to_list() == ["10"]  # um mes so, sem duplicar
 
 
@@ -735,21 +778,25 @@ def test_cada_membro_registra_os_nulos_so_das_colunas_dele(tmp_path: Path) -> No
 
     converter.convert(raw, lake)
 
-    x = {m["mes"]: m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
+    x = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
+    # O membro é tipado pelo contrato inteiro: a coluna que o layout dele não traz
+    # (co_c, nu_b) fica toda nula e a entrada a lista em missing_columns.
     assert x["01"]["null_counts"] == {
         "competencia": 0,
         "versao": 0,
         "co_a": 0,
         "co_b": 1,
-    }  # sem co_c: a coluna nao era dele
-    assert x["02"]["null_counts"]["co_c"] == 0
-    assert x["03"]["rows"] == 0
-    assert x["03"]["null_counts"] == {"competencia": 0, "versao": 0}
-    y = {m["mes"]: m for m in _entradas_do_ano(lake, "tb_y", 2026).values()}
-    assert y["02"]["rows"] == 0 and set(y["02"]["null_counts"]) == {
-        "competencia",
-        "versao",
+        "co_c": 2,
+        "nu_b": 2,
     }
+    assert x["01"]["missing_columns"] == ["co_c", "nu_b"]
+    assert x["02"]["null_counts"]["co_c"] == 0
+    assert x["02"]["missing_columns"] == ["nu_b"]
+    assert x["03"]["rows"] == 0
+    assert set(x["03"]["null_counts"]) == set(x["01"]["null_counts"])
+    assert set(x["03"]["null_counts"].values()) == {0}
+    y = {_mes(m): m for m in _entradas_do_ano(lake, "tb_y", 2026).values()}
+    assert y["02"]["rows"] == 0 and set(y["02"]["null_counts"].values()) == {0}
 
 
 def test_arquivo_sem_nulos_por_membro_e_regravado_uma_vez(
@@ -806,17 +853,20 @@ def test_force_preservando_membro_guarda_nulos_so_das_colunas_dele(
     converter.convert(raw, lake, force=True)
     converter.convert(raw, lake)  # sem force: o membro preservado segue igual
 
-    entradas = {m["mes"]: m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
+    entradas = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
     assert set(entradas["01"]["null_counts"]) == {
         "competencia",
         "versao",
         "co_a",
         "co_b",
+        "co_c",
+        "nu_b",
     }
-    assert "co_c" in entradas["02"]["null_counts"]
+    assert entradas["01"]["missing_columns"] == ["co_c", "nu_b"]
+    assert entradas["02"]["missing_columns"] == ["nu_b"]
 
 
-def test_coluna_so_de_membro_removido_sai_do_esquema(
+def test_membro_removido_nao_muda_o_esquema_do_arquivo(
     tmp_path: Path,
     aberturas: list[str],
     decodificados: list[str],
@@ -836,8 +886,9 @@ def test_coluna_so_de_membro_removido_sai_do_esquema(
     res = converter.convert(raw, lake, datasets=["tb_x"])
 
     assert res.errors == []
-    assert "co_c" not in pl.read_parquet_schema(_arquivo(lake, "tb_x", 2026))
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    # o esquema é o do contrato: co_c continua, agora toda nula
+    assert "co_c" in pl.read_parquet_schema(_arquivo(lake, "tb_x", 2026))
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "03"]
     # So o membro novo e decodificado; o mantido (202601) nem tem o ZIP aberto,
     # e so ele entra na conta de convertidos.
@@ -857,31 +908,13 @@ def test_membro_novo_sem_coluna_que_o_mantido_tem_recebe_nulo(tmp_path: Path) ->
     res = converter.convert(raw, lake, datasets=["tb_x"])
 
     assert res.errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert {m: g["co_c"].to_list() for (m,), g in df.group_by("mes")} == {
         "01": ["bb"],
         "02": [None],
     }
-    entradas = {m["mes"]: m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
-    assert "co_c" not in entradas["02"]["null_counts"]  # a coluna nao era dele
-
-
-def test_tipo_de_membro_removido_nao_conflita_com_o_novo(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("SIGTAP_LAKE_PRUNE", "1")
-    raw, lake = tmp_path / "raw", tmp_path / "lake"
-    numerico = "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,NUMBER\n"
-    saindo = _zip_do_mes(raw, "202601", {"tb_x": (numerico, "01\n")})
-    converter.convert(raw, lake)
-    assert pl.read_parquet_schema(_arquivo(lake, "tb_x", 2026))["co_a"] == pl.Int64
-
-    saindo.unlink()
-    _zip_do_mes(raw, "202602", {"tb_x": (_L2, "AABB\n")})
-    res = converter.convert(raw, lake)
-
-    assert res.errors == []
-    assert pl.read_parquet_schema(_arquivo(lake, "tb_x", 2026))["co_a"] == pl.String
+    entradas = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
+    assert "co_c" in entradas["02"]["missing_columns"]  # a coluna nao era dele
 
 
 # --- preservar so com exatidao; nome fora do padrao nao apaga ----------------------
@@ -911,7 +944,7 @@ def test_zip_ilegivel_sobre_entrada_sem_nulos_por_membro_falha_dizendo_a_causa(
     assert "202601" in grupo[0] and "nulos por membro" in grupo[0]
     assert "reconverta" in grupo[0]
     # Nada foi regravado: o arquivo segue como estava.
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "02"]
 
 
@@ -959,7 +992,7 @@ def test_mes_que_some_de_um_ano_visivel_e_mantido_e_avisado(
         res = converter.convert(raw, lake)
 
     assert res.errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "02", "03"]  # sem duplicar
     assert df.filter(pl.col("mes") == "02")["co_b"].to_list() == ["BB"]
     avisos = _avisos(caplog)
@@ -969,7 +1002,7 @@ def test_mes_que_some_de_um_ano_visivel_e_mantido_e_avisado(
     # o ZIP volta: o membro mantido vira o do ZIP, sem duplicar a competência
     _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
     assert converter.convert(raw, lake).errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert sorted(df["mes"].to_list()) == ["01", "02", "03"]
 
 
@@ -987,7 +1020,7 @@ def test_mes_ausente_e_removido_so_com_prune_explicito(
         res = converter.convert(raw, lake)
 
     assert res.errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df["mes"].to_list() == ["01"]
     assert _avisos(caplog) == []
 
@@ -1008,7 +1041,7 @@ def test_zip_substituido_por_outra_versao_do_mesmo_mes_sai_sem_duplicar(
         res = converter.convert(raw, lake)
 
     assert res.errors == []
-    df = pl.read_parquet(_arquivo(lake, "tb_x", 2026), hive_partitioning=False)
+    df = _ler(_arquivo(lake, "tb_x", 2026))
     assert df["mes"].to_list() == ["01"] and df["co_a"].to_list() == ["01"]
     assert df["co_b"].to_list() == ["ZZ"]
     assert _avisos(caplog) == []
@@ -1063,7 +1096,7 @@ def test_mes_ausente_com_outro_contrato_diz_como_sair(
     converter.convert(raw, lake)
     saindo.unlink()
 
-    monkeypatch.setattr("sigtap_fetcher.lake.CONTRACT_VERSION", CONTRACT_VERSION + 1)
+    _com_versao_do_contrato(monkeypatch, CONTRATO_REAL + 1)
     res = converter.convert(raw, lake)
 
     assert len(res.errors) == 1

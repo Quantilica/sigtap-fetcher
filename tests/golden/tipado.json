@@ -1,0 +1,1222 @@
+{
+ "lake": {
+  "tb_forma_organizacao": {
+   "periodos": {
+    "200801": {
+     "colunas": [
+      [
+       "codigo_forma_organizacao",
+       "String"
+      ],
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_forma_organizacao",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "01",
+       "2008-01-01",
+       "",
+       "CONSULTAS/AVALIACOES/ATENDIMENTOS",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_forma_organizacao",
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_forma_organizacao",
+      "versao"
+     ]
+    },
+    "201605": {
+     "colunas": [
+      [
+       "codigo_forma_organizacao",
+       "String"
+      ],
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_forma_organizacao",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "01",
+       "2016-05-01",
+       "",
+       "CONSULTAS/AVALIACOES/ATENDIMENTOS",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_forma_organizacao",
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_forma_organizacao",
+      "versao"
+     ]
+    },
+    "202610": {
+     "colunas": [
+      [
+       "codigo_forma_organizacao",
+       "String"
+      ],
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_forma_organizacao",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "01",
+       "2026-10-01",
+       "",
+       "CONSULTAS/AVALIACOES/ATENDIMENTOS",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_forma_organizacao",
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_forma_organizacao",
+      "versao"
+     ]
+    }
+   }
+  },
+  "tb_grupo": {
+   "periodos": {
+    "200801": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "2008-01-01",
+       "2026-10-01",
+       "ACOES DE PROMOCAO E PREVENCAO EM SAUDE",
+       "0"
+      ],
+      [
+       "02",
+       "2008-01-01",
+       "2026-10-01",
+       "PROCEDIMENTOS COM FINALIDADE DIAGNOSTICA",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_grupo",
+      "competencia",
+      "data_competencia",
+      "nome_grupo",
+      "versao"
+     ]
+    },
+    "201605": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "2016-05-01",
+       "2026-10-01",
+       "ACOES DE PROMOCAO E PREVENCAO EM SAUDE",
+       "0"
+      ],
+      [
+       "02",
+       "2016-05-01",
+       "2026-10-01",
+       "PROCEDIMENTOS COM FINALIDADE DIAGNOSTICA",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_grupo",
+      "competencia",
+      "data_competencia",
+      "nome_grupo",
+      "versao"
+     ]
+    },
+    "202610": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "2026-10-01",
+       "2026-10-01",
+       "ACOES DE PROMOCAO E PREVENCAO EM SAUDE",
+       "0"
+      ],
+      [
+       "02",
+       "2026-10-01",
+       "2026-10-01",
+       "PROCEDIMENTOS COM FINALIDADE DIAGNOSTICA",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_grupo",
+      "competencia",
+      "data_competencia",
+      "nome_grupo",
+      "versao"
+     ]
+    },
+    "202611": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "2026-11-01",
+       "",
+       "AÇÃO 1",
+       "2611011000"
+      ],
+      [
+       "02",
+       "2026-11-01",
+       "",
+       "AÇÃO 2",
+       "2611011000"
+      ],
+      [
+       "03",
+       "2026-11-01",
+       "",
+       "AÇÃO 3",
+       "2611011000"
+      ],
+      [
+       "04",
+       "2026-11-01",
+       "",
+       "AÇÃO 4",
+       "2611011000"
+      ],
+      [
+       "05",
+       "2026-11-01",
+       "2026-11-01",
+       "AÇÃO 5",
+       "2611011000"
+      ],
+      [
+       "06",
+       "2026-11-01",
+       "2026-11-01",
+       "AÇÃO 6",
+       "2611011000"
+      ],
+      [
+       "07",
+       "2026-11-01",
+       "2026-11-01",
+       "AÇÃO 7",
+       "2611011000"
+      ],
+      [
+       "08",
+       "2026-11-01",
+       "2026-11-01",
+       "AÇÃO 8",
+       "2611011000"
+      ]
+     ],
+     "linhas": 8,
+     "nao_nulas": [
+      "codigo_grupo",
+      "competencia",
+      "data_competencia",
+      "nome_grupo",
+      "versao"
+     ]
+    },
+    "202612": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "2026-12-01",
+       "",
+       "CAMPO DE DEZEMBRO",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_grupo",
+      "competencia",
+      "nome_grupo",
+      "versao"
+     ]
+    }
+   }
+  },
+  "tb_procedimento": {
+   "periodos": {
+    "200801": {
+     "colunas": [
+      [
+       "codigo_financiamento",
+       "String"
+      ],
+      [
+       "codigo_procedimento",
+       "String"
+      ],
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "idade_maxima_meses",
+       "Int32"
+      ],
+      [
+       "idade_minima_meses",
+       "Int32"
+      ],
+      [
+       "nome_procedimento",
+       "String"
+      ],
+      [
+       "quantidade_dias_permanencia",
+       "Int32"
+      ],
+      [
+       "quantidade_maxima_execucao",
+       "Int32"
+      ],
+      [
+       "quantidade_pontos",
+       "Int32"
+      ],
+      [
+       "quantidade_tempo_permanencia",
+       "Int32"
+      ],
+      [
+       "sexo",
+       "String"
+      ],
+      [
+       "tipo_complexidade",
+       "String"
+      ],
+      [
+       "valor_servico_ambulatorial",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_hospitalar",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_profissional",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "",
+       "0101010010",
+       "",
+       "2008-01-01",
+       "",
+       "",
+       "",
+       "CONSULTA MEDICA EM ATENCAO BASICA",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "0.00",
+       "10.00",
+       "0.00",
+       "0"
+      ],
+      [
+       "",
+       "0201010020",
+       "",
+       "2008-01-01",
+       "",
+       "",
+       "",
+       "BIOPSIA DE PELE E PARTES MOLES",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "20.00",
+       "55.00",
+       "15.00",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_procedimento",
+      "competencia",
+      "nome_procedimento",
+      "valor_servico_ambulatorial",
+      "valor_servico_hospitalar",
+      "valor_servico_profissional",
+      "versao"
+     ]
+    },
+    "201605": {
+     "colunas": [
+      [
+       "codigo_financiamento",
+       "String"
+      ],
+      [
+       "codigo_procedimento",
+       "String"
+      ],
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "idade_maxima_meses",
+       "Int32"
+      ],
+      [
+       "idade_minima_meses",
+       "Int32"
+      ],
+      [
+       "nome_procedimento",
+       "String"
+      ],
+      [
+       "quantidade_dias_permanencia",
+       "Int32"
+      ],
+      [
+       "quantidade_maxima_execucao",
+       "Int32"
+      ],
+      [
+       "quantidade_pontos",
+       "Int32"
+      ],
+      [
+       "quantidade_tempo_permanencia",
+       "Int32"
+      ],
+      [
+       "sexo",
+       "String"
+      ],
+      [
+       "tipo_complexidade",
+       "String"
+      ],
+      [
+       "valor_servico_ambulatorial",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_hospitalar",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_profissional",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "",
+       "0101010010",
+       "",
+       "2016-05-01",
+       "",
+       "",
+       "",
+       "CONSULTA MEDICA EM ATENCAO BASICA",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "0.00",
+       "10.00",
+       "0.00",
+       "0"
+      ],
+      [
+       "",
+       "0201010020",
+       "",
+       "2016-05-01",
+       "",
+       "",
+       "",
+       "BIOPSIA DE PELE E PARTES MOLES",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "20.00",
+       "55.00",
+       "15.00",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_procedimento",
+      "competencia",
+      "nome_procedimento",
+      "valor_servico_ambulatorial",
+      "valor_servico_hospitalar",
+      "valor_servico_profissional",
+      "versao"
+     ]
+    },
+    "202610": {
+     "colunas": [
+      [
+       "codigo_financiamento",
+       "String"
+      ],
+      [
+       "codigo_procedimento",
+       "String"
+      ],
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "idade_maxima_meses",
+       "Int32"
+      ],
+      [
+       "idade_minima_meses",
+       "Int32"
+      ],
+      [
+       "nome_procedimento",
+       "String"
+      ],
+      [
+       "quantidade_dias_permanencia",
+       "Int32"
+      ],
+      [
+       "quantidade_maxima_execucao",
+       "Int32"
+      ],
+      [
+       "quantidade_pontos",
+       "Int32"
+      ],
+      [
+       "quantidade_tempo_permanencia",
+       "Int32"
+      ],
+      [
+       "sexo",
+       "String"
+      ],
+      [
+       "tipo_complexidade",
+       "String"
+      ],
+      [
+       "valor_servico_ambulatorial",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_hospitalar",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_profissional",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "",
+       "0101010010",
+       "",
+       "2026-10-01",
+       "",
+       "",
+       "",
+       "CONSULTA MEDICA EM ATENCAO BASICA",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "0.00",
+       "10.00",
+       "0.00",
+       "0"
+      ],
+      [
+       "",
+       "0201010020",
+       "",
+       "2026-10-01",
+       "",
+       "",
+       "",
+       "BIOPSIA DE PELE E PARTES MOLES",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "20.00",
+       "55.00",
+       "15.00",
+       "0"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_procedimento",
+      "competencia",
+      "nome_procedimento",
+      "valor_servico_ambulatorial",
+      "valor_servico_hospitalar",
+      "valor_servico_profissional",
+      "versao"
+     ]
+    },
+    "202611": {
+     "colunas": [
+      [
+       "codigo_financiamento",
+       "String"
+      ],
+      [
+       "codigo_procedimento",
+       "String"
+      ],
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "idade_maxima_meses",
+       "Int32"
+      ],
+      [
+       "idade_minima_meses",
+       "Int32"
+      ],
+      [
+       "nome_procedimento",
+       "String"
+      ],
+      [
+       "quantidade_dias_permanencia",
+       "Int32"
+      ],
+      [
+       "quantidade_maxima_execucao",
+       "Int32"
+      ],
+      [
+       "quantidade_pontos",
+       "Int32"
+      ],
+      [
+       "quantidade_tempo_permanencia",
+       "Int32"
+      ],
+      [
+       "sexo",
+       "String"
+      ],
+      [
+       "tipo_complexidade",
+       "String"
+      ],
+      [
+       "valor_servico_ambulatorial",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_hospitalar",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "valor_servico_profissional",
+       "Decimal(precision=14, scale=2)"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "",
+       "0001",
+       "",
+       "2026-11-01",
+       "",
+       "",
+       "12",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "10.00",
+       "",
+       "2611011000"
+      ],
+      [
+       "",
+       "0002",
+       "",
+       "2026-11-01",
+       "",
+       "",
+       "24",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "25.50",
+       "",
+       "2611011000"
+      ]
+     ],
+     "linhas": 2,
+     "nao_nulas": [
+      "codigo_procedimento",
+      "competencia",
+      "idade_minima_meses",
+      "valor_servico_hospitalar",
+      "versao"
+     ]
+    }
+   }
+  },
+  "tb_rubrica": {
+   "periodos": {
+    "200801": {
+     "colunas": [
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_rubrica",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "000001",
+       "2008-01-01",
+       "",
+       "ATENCAO BASICA (PAB)",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_rubrica",
+      "competencia",
+      "nome_rubrica",
+      "versao"
+     ]
+    },
+    "201605": {
+     "colunas": [
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_rubrica",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "000001",
+       "2016-05-01",
+       "",
+       "ATENCAO BASICA (PAB)",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_rubrica",
+      "competencia",
+      "nome_rubrica",
+      "versao"
+     ]
+    },
+    "202610": {
+     "colunas": [
+      [
+       "codigo_rubrica",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_rubrica",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "000001",
+       "2026-10-01",
+       "",
+       "ATENCAO BASICA (PAB)",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_rubrica",
+      "competencia",
+      "nome_rubrica",
+      "versao"
+     ]
+    }
+   }
+  },
+  "tb_sub_grupo": {
+   "periodos": {
+    "200801": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_sub_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "2008-01-01",
+       "",
+       "ACOES COLETIVAS/INDIVIDUAIS EM SAUDE",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_sub_grupo",
+      "versao"
+     ]
+    },
+    "201605": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_sub_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "2016-05-01",
+       "",
+       "ACOES COLETIVAS/INDIVIDUAIS EM SAUDE",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_sub_grupo",
+      "versao"
+     ]
+    },
+    "202610": {
+     "colunas": [
+      [
+       "codigo_grupo",
+       "String"
+      ],
+      [
+       "codigo_sub_grupo",
+       "String"
+      ],
+      [
+       "competencia",
+       "Date"
+      ],
+      [
+       "data_competencia",
+       "Date"
+      ],
+      [
+       "nome_sub_grupo",
+       "String"
+      ],
+      [
+       "versao",
+       "Int64"
+      ]
+     ],
+     "conteudo": [
+      [
+       "01",
+       "01",
+       "2026-10-01",
+       "",
+       "ACOES COLETIVAS/INDIVIDUAIS EM SAUDE",
+       "0"
+      ]
+     ],
+     "linhas": 1,
+     "nao_nulas": [
+      "codigo_grupo",
+      "codigo_sub_grupo",
+      "competencia",
+      "nome_sub_grupo",
+      "versao"
+     ]
+    }
+   }
+  }
+ }
+}

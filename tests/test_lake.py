@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from decimal import Decimal
 from pathlib import Path
 
 import polars as pl
@@ -44,7 +45,7 @@ def test_convert_sigtap_zip_fixtures(tmp_path: Path) -> None:
     for t_name in (
         "tb_procedimento",
         "tb_grupo",
-        "tb_subgrupo",
+        "tb_sub_grupo",
         "tb_forma_organizacao",
         "tb_rubrica",
     ):
@@ -55,10 +56,12 @@ def test_convert_sigtap_zip_fixtures(tmp_path: Path) -> None:
 
     # Verify centavos conversion on tb_procedimento: 1000 cents must be 10.00
     df_proc = pl.read_parquet(lake_dir / "sigtap" / "tb_procedimento/**/*.parquet")
-    assert "vl_sh" in df_proc.columns
+    assert "valor_servico_hospitalar" in df_proc.columns
     # 0000001000 / 100 = 10.0
-    val_10 = df_proc.filter(pl.col("co_procedimento") == "0101010010")["vl_sh"][0]
-    assert val_10 == 10.0
+    val_10 = df_proc.filter(pl.col("codigo_procedimento") == "0101010010")[
+        "valor_servico_hospitalar"
+    ][0]
+    assert val_10 == Decimal("10.00")
 
     # Second conversion skips current files
     res2 = converter.convert(tmp_path / "raw", lake_dir)
@@ -79,15 +82,15 @@ def test_table_without_layout_is_an_error_not_first_table_layout(
             "tb_grupo_layout.txt", "CO_GRUPO,2,1,2,CHAR\nNO_GRUPO,10,3,12,CHAR\n"
         )
         zf.writestr("tb_grupo.txt", "01ACOES     \n")
-        # tb_subgrupo sem tb_subgrupo_layout.txt
-        zf.writestr("tb_subgrupo.txt", "0101ABCDEFGH\n")
+        # tb_sub_grupo sem tb_sub_grupo_layout.txt
+        zf.writestr("tb_sub_grupo.txt", "0101ABCDEFGH\n")
     lake = tmp_path / "lake"
     res = converter.convert(tmp_path / "raw", lake)
 
     assert res.converted == 1  # só tb_grupo
     assert len(res.errors) == 1
-    assert "tb_subgrupo" in res.errors[0] and "layout" in res.errors[0]
-    assert not (lake / "sigtap" / "tb_subgrupo").exists()
+    assert "tb_sub_grupo" in res.errors[0] and "layout" in res.errors[0]
+    assert not (lake / "sigtap" / "tb_sub_grupo").exists()
 
 
 def _zip(path: Path, tabelas: dict[str, tuple[str, str]], extra: dict | None = None):
@@ -134,22 +137,25 @@ def test_coluna_esparsa_nao_quebra_a_inferencia(tmp_path: Path) -> None:
     """Coluna vazia nas primeiras 100 linhas virava tipo Null e quebrava no 1o
     valor texto (rl_procedimento_habilitacao no SIGTAP real)."""
     layout = (
-        "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,VARCHAR2\nNU_B,4,3,6,VARCHAR2\n"
+        "Coluna,Tamanho,Inicio,Fim,Tipo\n"
+        "CO_PROCEDIMENTO,2,1,2,VARCHAR2\nNU_GRUPO_HABILITACAO,4,3,6,VARCHAR2\n"
     )
     linhas = "".join(f"{i % 90 + 10:02d}    \n" for i in range(150)) + "990001\n"
     raw = tmp_path / "raw" / "tabelas"
     raw.mkdir(parents=True)
     _zip(
         raw / "TabelaUnificada_202610_v2610271043@20261028.zip",
-        {"rl_x": (layout, linhas)},
+        {"rl_procedimento_habilitacao": (layout, linhas)},
     )
     lake = tmp_path / "lake"
     res = converter.convert(tmp_path / "raw", lake)
     assert not res.errors, res.errors
-    df = pl.read_parquet(lake / "sigtap" / "rl_x" / "**" / "*.parquet")
+    df = pl.read_parquet(
+        lake / "sigtap" / "rl_procedimento_habilitacao" / "**" / "*.parquet"
+    )
     assert df.height == 151
-    assert df["nu_b"].null_count() == 150
-    assert "0001" in df["nu_b"].to_list()
+    assert df["codigo_grupo_habilitacao"].null_count() == 150
+    assert "0001" in df["codigo_grupo_habilitacao"].to_list()
 
 
 def test_arquivos_auxiliares_do_zip_nao_viram_tabela(tmp_path: Path) -> None:
@@ -175,7 +181,7 @@ def test_arquivos_auxiliares_do_zip_nao_viram_tabela(tmp_path: Path) -> None:
 def test_idade_e_contagem_nao_dividem_por_100(tmp_path: Path) -> None:
     layout = (
         "Coluna,Tamanho,Inicio,Fim,Tipo\n"
-        "CO_P,2,1,2,VARCHAR2\nVL_IDADE_MINIMA,4,3,6,NUMBER\n"
+        "CO_PROCEDIMENTO,2,1,2,VARCHAR2\nVL_IDADE_MINIMA,4,3,6,NUMBER\n"
         "VL_SH,6,7,12,NUMBER\n"
     )
     raw = tmp_path / "raw" / "tabelas"
@@ -188,8 +194,8 @@ def test_idade_e_contagem_nao_dividem_por_100(tmp_path: Path) -> None:
     res = converter.convert(tmp_path / "raw", lake)
     assert not res.errors, res.errors
     df = pl.read_parquet(lake / "sigtap" / "tb_procedimento" / "**" / "*.parquet")
-    assert df["vl_idade_minima"][0] == 12  # meses, nao centavos
-    assert df["vl_sh"][0] == 10.0  # centavos
+    assert df["idade_minima_meses"][0] == 12  # meses, nao centavos
+    assert df["valor_servico_hospitalar"][0] == Decimal("10.00")  # centavos
 
 
 def test_datasets_cobre_as_40_tabelas_gravadas() -> None:
@@ -245,7 +251,7 @@ def test_tabela_nao_declarada_com_linhas_e_erro_e_nao_grava(tmp_path: Path) -> N
 def test_percentual_tem_duas_casas(tmp_path: Path) -> None:
     layout = (
         "Coluna,Tamanho,Inicio,Fim,Tipo\n"
-        "CO_P,2,1,2,VARCHAR2\nVL_PERCENTUAL_SH,7,3,9,NUMBER\n"
+        "CO_PROCEDIMENTO,2,1,2,VARCHAR2\nVL_PERCENTUAL_SH,7,3,9,NUMBER\n"
     )
     raw = tmp_path / "raw" / "tabelas"
     raw.mkdir(parents=True)
@@ -259,14 +265,14 @@ def test_percentual_tem_duas_casas(tmp_path: Path) -> None:
     df = pl.read_parquet(
         lake / "sigtap" / "rl_procedimento_incremento" / "**" / "*.parquet"
     )
-    assert df["vl_percentual_sh"][0] == 20.0
+    assert df["percentual_servico_hospitalar"][0] == 20.0
 
 
-_L2 = "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,VARCHAR2\nCO_B,2,3,4,VARCHAR2\n"
-_L3 = (
-    "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_A,2,1,2,VARCHAR2\nCO_B,2,3,4,VARCHAR2\n"
-    "CO_C,2,5,6,VARCHAR2\n"
+_L2 = (
+    "Coluna,Tamanho,Inicio,Fim,Tipo\n"
+    "CO_REGRA_CONDICIONADA,2,1,2,VARCHAR2\nNO_REGRA_CONDICIONADA,2,3,4,VARCHAR2\n"
 )
+_L3 = _L2 + "DS_REGRA_CONDICIONADA,2,5,6,VARCHAR2\n"
 
 
 def _zip_sem_layout(path: Path, tabela: str, dados: str, com: dict | None = None):
@@ -294,12 +300,13 @@ def test_layout_ausente_usa_o_da_competencia_mais_proxima(tmp_path: Path) -> Non
     res = converter.convert(tmp_path / "raw", lake)
     assert res.errors == [], res.errors
     old = pl.read_parquet(lake / "sigtap" / tabela / "ano=2014" / "*.parquet").filter(
-        pl.col("mes") == "12"
+        pl.col("competencia").dt.month() == 12
     )
     assert old.height == 2
-    assert old["co_a"].to_list() == ["aa", "cc"]
-    assert old["co_b"].to_list() == ["bb", "dd"]
-    assert "co_c" not in old.columns  # nao e o layout de 202610
+    assert old["codigo_regra_condicionada"].to_list() == ["aa", "cc"]
+    assert old["nome_regra_condicionada"].to_list() == ["bb", "dd"]
+    # nao e o layout de 202610: a coluna fica nula, nao ganha os valores dele
+    assert old["descricao_regra_condicionada"].to_list() == [None, None]
 
 
 def test_layout_candidatos_ordenam_por_competencia_nao_pelo_sufixo_de_versao() -> None:
@@ -346,12 +353,13 @@ def test_layout_emprestado_nao_segue_o_sufixo_de_versao(tmp_path: Path) -> None:
     res = converter.convert(tmp_path / "raw", lake)
     assert res.errors == [], res.errors
     alvo = pl.read_parquet(lake / "sigtap" / tabela / "ano=2015" / "*.parquet").filter(
-        pl.col("mes") == "03"
+        pl.col("competencia").dt.month() == 3
     )
     assert alvo.height == 1
-    assert alvo["co_a"].to_list() == ["aa"]
-    assert alvo["co_b"].to_list() == ["bb"]
-    assert alvo["co_c"].to_list() == [None]  # nao veio o layout de 6 colunas
+    assert alvo["codigo_regra_condicionada"].to_list() == ["aa"]
+    assert alvo["nome_regra_condicionada"].to_list() == ["bb"]
+    # nao veio o layout de 6 colunas
+    assert alvo["descricao_regra_condicionada"].to_list() == [None]
 
 
 def test_layout_emprestado_incompativel_e_erro(tmp_path: Path) -> None:

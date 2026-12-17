@@ -84,3 +84,65 @@ def decodificados(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(_ZipFile, "read", espia)
     return lidos
+
+
+# Tabelas fictícias dos testes (``tb_x``...): têm um contrato sintético com as colunas
+# ``co_a``, ``co_b``, ``co_c`` e ``nu_b`` (todas texto), para os testes dos mecanismos
+# do conversor (pulo, grupos, preservação) não dependerem do layout das tabelas reais.
+TABELAS_FICTICIAS = frozenset(
+    {"tb_x", "tb_y", "tb_z", "tb_b", "tb_ok", "tb_sem", "tb_vazia", "rl_x"}
+)
+_CONTRATO_FICTICIO = """
+[dataset]
+id = "{tabela}"
+contract_version = 2
+colunas_extras = "erro"
+max_invalid_frac = 0.0
+
+[[coluna]]
+nome = "competencia"
+nome_na_fonte = ["competencia"]
+tipo = "date"
+formato = "aaaamm"
+obrigatoria = true
+descricao = "Competência do ZIP."
+
+[[coluna]]
+nome = "versao"
+nome_na_fonte = ["versao"]
+tipo = "int64"
+obrigatoria = true
+descricao = "Versão do ZIP."
+"""
+
+
+@pytest.fixture(autouse=True)
+def contratos_ficticios(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Contrato sintético para as tabelas fictícias; as reais usam o empacotado."""
+    from quantilica.analytics.schema import DataContract
+
+    import sigtap_fetcher.lake as lake_mod
+
+    original = lake_mod.contrato
+    feitos: dict[str, DataContract] = {}
+
+    def contrato(tabela: str) -> DataContract:
+        if tabela not in TABELAS_FICTICIAS:
+            return original(tabela)
+        if tabela not in feitos:
+            colunas = "".join(
+                f"""
+[[coluna]]
+nome = "{nome}"
+nome_na_fonte = ["{nome.upper()}"]
+tipo = "string"
+descricao = "Coluna sintética."
+"""
+                for nome in ("co_a", "co_b", "co_c", "nu_b")
+            )
+            feitos[tabela] = DataContract.from_toml(
+                _CONTRATO_FICTICIO.format(tabela=tabela) + colunas
+            )
+        return feitos[tabela]
+
+    monkeypatch.setattr(lake_mod, "contrato", contrato)

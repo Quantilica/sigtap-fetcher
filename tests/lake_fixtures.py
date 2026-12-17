@@ -5,10 +5,16 @@ mais dois sintéticos (202611, com acento Latin-1 e coluna esparsa, e 202612 com
 uma tabela sem dado). ``snapshot`` descreve o lake por tabela e competência: número
 de linhas, colunas com tipo e conteúdo ordenado, lendo cada Parquet direto (sem
 hive). O arquivo do ano guarda várias competências; o retrato separa as linhas de
-cada uma pela coluna ``mes``.
-``golden/lake_por_competencia.json`` é o retrato do mesmo bruto gravado com um
-Parquet por tabela e competência, gerado antes de o conversor passar a um Parquet
-por tabela e ano; só o conteúdo importa, não a pasta.
+cada uma pelo mês da coluna ``competencia``.
+
+Dois retratos de referência ficam em ``golden/``:
+
+* ``lake_por_competencia.json``: o bruto gravado sem contrato, com um Parquet por
+  tabela e competência (colunas ``co_*``, ``vl_*`` e números soltos), antes do
+  conversor passar a um Parquet por tabela e ano e ao Parquet tipado; só a contagem
+  de linhas por competência é usada, para provar que tipar não perde linhas;
+* ``tipado.json``: o conversor atual, com o contrato de colunas. Regenere-o (depois
+  de rever o diff) com ``python -m tests.lake_fixtures --escrever-golden``.
 """
 
 from __future__ import annotations
@@ -19,17 +25,18 @@ from pathlib import Path
 from typing import Any
 
 FIXTURES = Path(__file__).parent / "fixtures"
-GOLDEN = Path(__file__).parent / "golden" / "lake_por_competencia.json"
+GOLDEN = Path(__file__).parent / "golden" / "tipado.json"
+GOLDEN_ANTIGO = Path(__file__).parent / "golden" / "lake_por_competencia.json"
 
 REAIS = ("200801", "201605", "202610")
 
 _LAYOUT_GRUPO = (
     "Coluna,Tamanho,Inicio,Fim,Tipo\n"
-    "CO_GRUPO,2,1,2,VARCHAR2\nNO_GRUPO,20,3,22,VARCHAR2\nNU_OPC,4,23,26,VARCHAR2\n"
+    "CO_GRUPO,2,1,2,VARCHAR2\nNO_GRUPO,20,3,22,VARCHAR2\nDT_COMPETENCIA,6,23,28,CHAR\n"
 )
 _LAYOUT_VALOR = (
     "Coluna,Tamanho,Inicio,Fim,Tipo\n"
-    "CO_P,4,1,4,VARCHAR2\nVL_SH,8,5,12,NUMBER\nVL_IDADE_MINIMA,4,13,16,NUMBER\n"
+    "CO_PROCEDIMENTO,4,1,4,VARCHAR2\nVL_SH,8,5,12,NUMBER\nVL_IDADE_MINIMA,4,13,16,NUMBER\n"
 )
 
 
@@ -50,9 +57,9 @@ def build_raw(root: Path) -> list[Path]:
         destino = pasta / f"TabelaUnificada_{comp}@20261101.zip"
         shutil.copy2(FIXTURES / f"TabelaUnificada_{comp}.zip", destino)
         caminhos.append(destino)
-    # Acento Latin-1 e coluna esparsa (NU_OPC vazio nas primeiras linhas).
+    # Acento Latin-1 e coluna esparsa (DT_COMPETENCIA vazia nas primeiras linhas).
     grupos = "".join(
-        f"{i:02d}{('AÇÃO ' + str(i)).ljust(20)}{'' if i < 5 else '9000'.ljust(4)}\n"
+        f"{i:02d}{('AÇÃO ' + str(i)).ljust(20)}{'' if i < 5 else '202611'}\n"
         for i in range(1, 9)
     )
     valores = "0001" + "00001000" + "0012\n" + "0002" + "00002550" + "0024\n"
@@ -75,8 +82,7 @@ def snapshot(lake_dir: Path) -> dict[str, Any]:
 
     Por competência: ``linhas``, ``colunas`` (nome e tipo, ordenadas por nome),
     ``conteudo`` (linhas ordenadas, nulo como texto vazio) e ``nao_nulas`` (colunas
-    com algum valor). As colunas ``mes`` e ``_origem``, do arquivo do ano, ficam de
-    fora; ``competencia`` é a de dados.
+    com algum valor). A coluna ``_origem``, do arquivo do ano, fica de fora.
     """
     import polars as pl
 
@@ -87,8 +93,9 @@ def snapshot(lake_dir: Path) -> dict[str, Any]:
         for arquivo in sorted((base / tabela).rglob("*.parquet")):
             ano = int(arquivo.parent.name.split("=", 1)[1])
             df = pl.read_parquet(arquivo, hive_partitioning=False)
-            for mes in sorted(df["mes"].unique().to_list()):
-                parte = df.filter(pl.col("mes") == mes).drop("mes", "_origem")
+            df = df.with_columns(pl.col("competencia").dt.strftime("%m").alias("_mes"))
+            for mes in sorted(df["_mes"].unique().to_list()):
+                parte = df.filter(pl.col("_mes") == mes).drop("_mes", "_origem")
                 parte = parte.select(sorted(parte.columns))
                 comp = f"{ano:04d}{mes}"
                 assert comp not in periodos, (tabela, comp)
@@ -110,3 +117,33 @@ def snapshot(lake_dir: Path) -> dict[str, Any]:
 def parquets(lake_dir: Path) -> list[Path]:
     """Os Parquets do lake do SIGTAP, ordenados."""
     return sorted((lake_dir / "sigtap").rglob("*.parquet"))
+
+
+def _escrever_golden() -> None:
+    import json
+    import tempfile
+
+    from sigtap_fetcher.lake import converter
+
+    with tempfile.TemporaryDirectory(prefix="sigtap-golden-") as tmp:
+        raiz = Path(tmp)
+        build_raw(raiz / "raw")
+        res = converter.convert(raiz / "raw", raiz / "lake")
+        assert not res.errors, res.errors
+        retrato = snapshot(raiz / "lake")
+    saida = {tabela: {"periodos": periodos} for tabela, periodos in retrato.items()}
+    GOLDEN.parent.mkdir(parents=True, exist_ok=True)
+    GOLDEN.write_text(
+        json.dumps({"lake": saida}, ensure_ascii=False, indent=1, sort_keys=True)
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"golden escrito em {GOLDEN}")
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--escrever-golden" not in sys.argv:
+        raise SystemExit(__doc__)
+    _escrever_golden()
