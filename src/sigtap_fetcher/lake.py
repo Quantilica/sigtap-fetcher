@@ -4,10 +4,10 @@ Cada tabela do ZIP mensal vira o membro de um grupo do ano
 (``sigtap/<tabela>/ano=AAAA/<tabela>.parquet``); a competência de cada linha está na
 coluna ``competencia`` (data do primeiro dia do mês) e no ``period`` (``AAAA-MM``) que
 cada membro registra no rodapé, de onde o perfil mensal do lake sai sem coluna ``mes``.
-Mês novo reescreve só o arquivo do ano; competência em dia não decodifica o ZIP (com a conversão de uma tabela que ele
-traz, nem o abre). Um build sem ``datasets``, ou de uma tabela ausente em alguns anos,
-ainda lê o diretório central dos ZIPs desses anos (só a lista de membros, nada é
-descomprimido).
+Mês novo reescreve só o arquivo do ano; competência em dia não decodifica o ZIP (com a
+conversão de uma tabela que ele traz, nem o abre). Um build sem ``datasets``, ou de uma
+tabela ausente em alguns anos, ainda lê o diretório central dos ZIPs desses anos (só a
+lista de membros, nada é descomprimido).
 
 O Parquet é tipado (``quantilica.schema_version`` 2). Cada tabela tem um contrato de
 colunas, empacotado em ``contratos/<tabela>.columns.toml`` e lido por :func:`contrato`:
