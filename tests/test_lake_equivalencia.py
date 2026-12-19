@@ -106,11 +106,9 @@ def test_ano_e_mes_vem_da_particao_e_da_competencia(tmp_path: Path) -> None:
     assert df.filter(df["competencia"].dt.month() == 12).height == 1
 
 
-def test_lake_profile_sai_anual_sem_a_coluna_de_membro_mes(tmp_path: Path) -> None:
-    """Limitação conhecida: o perfil do core só dá período mensal a um arquivo do ano
-    cujos membros trazem a coluna de membro ``mes`` (texto), e o Parquet tipado não a
-    tem (``mes`` é ``int32`` no glossário, e coluna de membro só pode ser texto).
-    O perfil volta ao ano, com as linhas certas; o mês está em ``competencia``."""
+def test_lake_profile_sai_mensal_sem_a_coluna_de_membro_mes(tmp_path: Path) -> None:
+    """Ida e volta: o grupo do ano, com ``competencia`` (``date``) como dado e sem
+    coluna ``mes``, volta ao perfil mensal pelo ``period`` de cada membro no rodapé."""
     pytest.importorskip("pyarrow")
     from quantilica.core.lake_profile import profile_from_lake
 
@@ -120,8 +118,12 @@ def test_lake_profile_sai_anual_sem_a_coluna_de_membro_mes(tmp_path: Path) -> No
     perfil = profile_from_lake(tmp_path / "lake", "sigtap", "tb_grupo")
 
     doc = perfil.perfil
-    assert doc["granularidade"] == "anual"
-    assert doc["periodos"] == ["2008", "2016", "2026"]
-    assert doc["linhas"] == [2, 2, 11]
+    assert doc["granularidade"] == "mensal"
+    assert doc["periodos"] == ["2008-01", "2016-05", "2026-10", "2026-11", "2026-12"]
+    assert doc["linhas"] == [2, 2, 2, 8, 1]
     assert {"competencia", "versao"} <= set(doc["colunas"])
     assert "mes" not in doc["colunas"]
+    # Os nulos também são mensais: ``data_competencia`` vem vazia em 4 das 8 linhas de
+    # 2026-11 e na linha única de 2026-12.
+    assert doc["colunas"]["data_competencia"]["nulos"] == [0, 0, 0, 4, 1]
+    assert doc["colunas"]["nome_grupo"]["nulos"] == [0, 0, 0, 0, 0]

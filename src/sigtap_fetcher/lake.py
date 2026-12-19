@@ -2,8 +2,9 @@
 
 Cada tabela do ZIP mensal vira o membro de um grupo do ano
 (``sigtap/<tabela>/ano=AAAA/<tabela>.parquet``); a competência de cada linha está na
-coluna ``competencia`` (data do primeiro dia do mês). Mês novo reescreve só o arquivo do
-ano; competência em dia não decodifica o ZIP (com a conversão de uma tabela que ele
+coluna ``competencia`` (data do primeiro dia do mês) e no ``period`` (``AAAA-MM``) que
+cada membro registra no rodapé, de onde o perfil mensal do lake sai sem coluna ``mes``.
+Mês novo reescreve só o arquivo do ano; competência em dia não decodifica o ZIP (com a conversão de uma tabela que ele
 traz, nem o abre). Um build sem ``datasets``, ou de uma tabela ausente em alguns anos,
 ainda lê o diretório central dos ZIPs desses anos (só a lista de membros, nada é
 descomprimido).
@@ -111,6 +112,11 @@ def _uma_linha(exc: BaseException, limite: int = 900) -> str:
     partes = [linha.strip() for linha in str(exc).splitlines() if linha.strip()]
     texto = " ".join(partes) if partes else repr(exc)
     return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+
+
+def _periodo(comp: str) -> str:
+    """``AAAA-MM`` da competência ``AAAAMM``: o mês do membro no rodapé do arquivo."""
+    return f"{comp[:4]}-{comp[4:6]}"
 
 
 def _mes_da_entrada(entrada: dict[str, Any]) -> str | None:
@@ -792,7 +798,8 @@ class _Conversao:
         opcoes: dict[str, Any] = {
             "partitions": particoes,
             "contract_version": tipado.version,
-            # Nulos exatos por membro: o perfil mensal do core os soma.
+            # Nulos exatos por membro e o mês de cada um (``period``, sem coluna
+            # ``mes``): o perfil mensal do core os soma.
             "member_stats": True,
         }
         try:
@@ -885,6 +892,7 @@ class _Conversao:
             origin_outputs=saidas,
             contract=tipado,
             missing_columns=_faltantes(m.layout, tipado),
+            period=_periodo(z.comp),
         )
 
     def _preservado(
@@ -956,6 +964,7 @@ class _Conversao:
             origin_outputs=saidas,
             contract=tipado,
             missing_columns=list(entrada.get("missing_columns") or []),
+            period=_periodo(z.comp),
         )
 
 

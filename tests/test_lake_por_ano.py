@@ -765,6 +765,67 @@ def test_zip_com_nome_fora_do_padrao_e_erro_e_nao_duplica_o_mes(
 # --- nulos por membro (perfil mensal) e esquema so dos membros que ficam ---------
 
 
+def test_cada_membro_registra_o_mes_dele_sem_coluna_mes(tmp_path: Path) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    _zip_do_mes(raw, "202603", {"tb_x": (_L2, "02BB\n")})
+
+    converter.convert(raw, lake)
+
+    arquivo = _arquivo(lake, "tb_x", 2026)
+    meta = pq.ParquetFile(arquivo).metadata.metadata
+    entradas = _entradas_do_ano(lake, "tb_x", 2026)
+    assert sorted(e["period"] for e in entradas.values()) == ["2026-01", "2026-03"]
+    assert meta[b"quantilica.member_period"] == b"1"
+    # O mês é só do rodapé: o arquivo não ganha coluna ``mes``.
+    assert "mes" not in pq.ParquetFile(arquivo).schema_arrow.names
+
+
+def test_arquivo_sem_o_mes_do_membro_e_regravado_uma_vez(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    with monkeypatch.context() as m:
+        # Um arquivo de antes do ``period``: o membro sai sem o campo.
+        original = lake_mod.GroupMember
+        m.setattr(
+            lake_mod,
+            "GroupMember",
+            lambda **k: original(**{**k, "period": None}),
+        )
+        converter.convert(raw, lake)
+    assert all("period" not in e for e in _entradas_do_ano(lake, "tb_x", 2026).values())
+
+    res = converter.convert(raw, lake)  # declara o mês: reescreve uma vez
+    assert res.errors == []
+    entradas = _entradas_do_ano(lake, "tb_x", 2026)
+    assert sorted(e["period"] for e in entradas.values()) == ["2026-01", "2026-02"]
+    antes = _carimbos(lake)
+
+    segunda = converter.convert(raw, lake)
+
+    assert segunda.errors == [] and segunda.converted == 0
+    assert _carimbos(lake) == antes
+
+
+def test_membro_preservado_mantem_o_mes_no_rodape(tmp_path: Path) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    zip_fev = _zip_do_mes(raw, "202602", {"tb_x": (_L2, "02BB\n")})
+    converter.convert(raw, lake)
+    zip_fev.write_bytes(b"nao e um zip")  # ilegivel: as linhas ficam como estao
+    _sidecars(raw)
+
+    res = converter.convert(raw, lake)
+
+    assert res.errors
+    entradas = _entradas_do_ano(lake, "tb_x", 2026)
+    assert sorted(e["period"] for e in entradas.values()) == ["2026-01", "2026-02"]
+    assert _ler(_arquivo(lake, "tb_x", 2026)).height == 2
+
+
 def _entradas_do_ano(lake: Path, tabela: str, ano: int) -> dict:
     meta = pq.ParquetFile(_arquivo(lake, tabela, ano)).metadata.metadata
     return json.loads(meta[b"quantilica.members"])

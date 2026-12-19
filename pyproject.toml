@@ -32,9 +32,10 @@ dependencies = [
 analysis = [
     "polars>=1.0.0",
     # PENDENTE (release): o conversor usa o contrato de colunas tipado
-    # (DataContract.from_toml, conform_polars e write_group com contrato), que ainda não
-    # está numa versão publicada do quantilica-analytics; subir este piso (e o do
-    # quantilica-core, por SCHEMA_VERSION) para a versão que o trouxer.
+    # (DataContract.from_toml, conform_polars e write_group com contrato) e o mês do
+    # membro (GroupMember(period=...)), que ainda não estão numa versão publicada do
+    # quantilica-analytics; subir este piso (e o do quantilica-core, por SCHEMA_VERSION
+    # e pelo perfil mensal com o period) para a versão que os trouxer.
     "quantilica-analytics>=0.16.0",
 ]
 
