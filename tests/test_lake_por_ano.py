@@ -840,21 +840,27 @@ def test_cada_membro_registra_os_nulos_so_das_colunas_dele(tmp_path: Path) -> No
     converter.convert(raw, lake)
 
     x = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
-    # O membro é tipado pelo contrato inteiro: a coluna que o layout dele não traz
-    # (co_c, nu_b) fica toda nula e a entrada a lista em missing_columns.
+    # A coluna que o layout do membro não traz (co_c, nu_b) não é contada: o membro
+    # não a tem (analytics 0.24.0), e a entrada a lista em missing_columns.
     assert x["01"]["null_counts"] == {
         "competencia": 0,
         "versao": 0,
         "co_a": 0,
         "co_b": 1,
-        "co_c": 2,
-        "nu_b": 2,
     }
     assert x["01"]["missing_columns"] == ["co_c", "nu_b"]
     assert x["02"]["null_counts"]["co_c"] == 0
     assert x["02"]["missing_columns"] == ["nu_b"]
     assert x["03"]["rows"] == 0
-    assert set(x["03"]["null_counts"]) == set(x["01"]["null_counts"])
+    # o membro sem linhas é tipado pelo contrato inteiro: todas as colunas, com 0 nulos
+    assert set(x["03"]["null_counts"]) == {
+        "competencia",
+        "versao",
+        "co_a",
+        "co_b",
+        "co_c",
+        "nu_b",
+    }
     assert set(x["03"]["null_counts"].values()) == {0}
     y = {_mes(m): m for m in _entradas_do_ano(lake, "tb_y", 2026).values()}
     assert y["02"]["rows"] == 0 and set(y["02"]["null_counts"].values()) == {0}
@@ -915,13 +921,12 @@ def test_force_preservando_membro_guarda_nulos_so_das_colunas_dele(
     converter.convert(raw, lake)  # sem force: o membro preservado segue igual
 
     entradas = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
+    # só as colunas que o layout do membro trouxe; co_c e nu_b não são dele
     assert set(entradas["01"]["null_counts"]) == {
         "competencia",
         "versao",
         "co_a",
         "co_b",
-        "co_c",
-        "nu_b",
     }
     assert entradas["01"]["missing_columns"] == ["co_c", "nu_b"]
     assert entradas["02"]["missing_columns"] == ["nu_b"]
@@ -976,6 +981,27 @@ def test_membro_novo_sem_coluna_que_o_mantido_tem_recebe_nulo(tmp_path: Path) ->
     }
     entradas = {_mes(m): m for m in _entradas_do_ano(lake, "tb_x", 2026).values()}
     assert "co_c" in entradas["02"]["missing_columns"]  # a coluna nao era dele
+
+
+def test_membros_de_layouts_diferentes_na_mesma_conversao_viram_um_arquivo(
+    tmp_path: Path,
+) -> None:
+    """Com o analytics 0.24.0 o membro omite a coluna que o layout não traz; o arquivo
+    do ano ainda tem um esquema só, com a coluna nula nas linhas do outro membro."""
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    _zip_do_mes(raw, "202601", {"tb_x": (_L2, "01AA\n")})
+    _zip_do_mes(raw, "202602", {"tb_x": (_L3, "02BBcc\n")})  # CO_C nasce em fevereiro
+
+    res = converter.convert(raw, lake)
+
+    assert (res.converted, res.errors) == (2, [])
+    df = _ler(_arquivo(lake, "tb_x", 2026))
+    assert {m: g["co_c"].to_list() for (m,), g in df.group_by("mes")} == {
+        "01": [None],
+        "02": ["cc"],
+    }
+    dados = [c for c in df.columns if c not in ("_origem", "mes")]
+    assert dados == [f.name for f in lake_mod.contrato("tb_x").fields]
 
 
 # --- preservar so com exatidao; nome fora do padrao nao apaga ----------------------

@@ -47,7 +47,7 @@ try:
     )
     from quantilica.analytics.lake_nomes import chave_de_casamento
     from quantilica.analytics.lake_tipos import TiposError, conform_polars
-    from quantilica.analytics.schema import DataContract
+    from quantilica.analytics.schema import DataContract, parse_type
     from quantilica.core.lake import (
         SCHEMA_VERSION,
         DatasetDescriptor,
@@ -802,11 +802,18 @@ class _Conversao:
             # ``mes``): o perfil mensal do core os soma.
             "member_stats": True,
         }
+        # Um arquivo do ano tem um esquema só: a coluna do contrato que o layout de uma
+        # competência não traz (omitida do membro) é nula nas linhas dele.
+        esquema = {
+            f.name: parse_type(f.tipo or "")
+            for f in tipado.fields
+            if f.name not in particoes
+        }
         try:
             if writer.is_current_group(tabela, grupo, **opcoes):
                 res.skipped += len(contaveis)
                 return
-            out = writer.write_group(tabela, grupo, **opcoes)
+            out = writer.write_group(tabela, grupo, schema=esquema, **opcoes)
         except Exception as exc:
             res.errors.append(
                 f"Erro em {SOURCE_ID}/{tabela} ano={ano}: {_uma_linha(exc)}"

@@ -24,6 +24,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - `CONTRACT_VERSION` do módulo `lake` sai: a versão do contrato real faz o papel e reconverte o lake sozinha.
 - O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
 
+### Corrigido
+
+- `lake`: a conversão de um ano com competências de layouts diferentes volta a funcionar com o `quantilica-analytics` 0.24.0. A coluna do contrato que o layout de uma competência não traz deixou de ser gravada como nula no membro (consta em `quantilica.missing_columns`), e o arquivo do ano, que tem um esquema só, passou a recusar o grupo ("declare it in `schema`"). O conversor declara o esquema do contrato ao gravar o grupo: a coluna ausente fica nula nas linhas da competência, como antes. Os `null_counts` por membro passam a listar só as colunas que o layout dele trouxe.
+
 ## [0.8.4] - 2026-12-15
 
 ### Corrigido
