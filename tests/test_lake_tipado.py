@@ -51,7 +51,8 @@ def test_contrato_da_tabela(tabela: str) -> None:
     c = contrato(tabela)
 
     assert isinstance(c, DataContract) and contrato(tabela) is c  # em cache
-    assert (c.dataset_id, c.version, c.conformado) == (tabela, 2, True)
+    versao = 3 if tabela == "rl_procedimento_cid" else 2  # o cid trocou um nome
+    assert (c.dataset_id, c.version, c.conformado) == (tabela, versao, True)
     assert c.colunas_extras == "erro" and c.max_invalid_frac == 0.0
     c.check_definition()
     assert DataContract.from_toml(c.to_toml()).sha256() == c.sha256()
@@ -99,7 +100,7 @@ def test_nomes_conformados_do_glossario_e_dos_prefixos() -> None:
     assert contrato("tb_cid").fields[-1].name == "quantidade_campos_irradiados"
     assert {f.name: f.tipo for f in contrato("tb_cid").fields}["estadiavel"] == "bool"
     assert {f.name: f.tipo for f in contrato("rl_procedimento_cid").fields}[
-        "cid_principal"
+        "pode_ser_principal"
     ] == "bool"
 
 
@@ -239,14 +240,31 @@ def test_flag_so_aceita_s_ou_n(tmp_path: Path) -> None:
     res, lake = _converter(tmp_path / "ok", {"rl_procedimento_cid": (layout, boa)})
     assert (res.converted, res.errors) == (1, [])
     linhas = pq.read_table(_arquivo(lake, "rl_procedimento_cid")).to_pylist()
-    assert [r["cid_principal"] for r in linhas] == [True, False]
+    assert [r["pode_ser_principal"] for r in linhas] == [True, False]
     assert [r["codigo_cid"] for r in linhas] == ["A00", "A01"]
 
     res, _ = _converter(
         tmp_path / "ruim",
         {"rl_procedimento_cid": (layout, "0101010010A00 X202610\n")},
     )
-    assert res.converted == 0 and "cid_principal" in res.errors[0]
+    assert res.converted == 0 and "pode_ser_principal" in res.errors[0]
+
+
+def test_indicador_do_cid_principal_sai_como_pode_ser_principal(tmp_path: Path) -> None:
+    """``cid_principal`` é código em texto noutras fontes; aqui é um sim/não."""
+    nomes = {f.name for f in contrato("rl_procedimento_cid").fields}
+    assert "pode_ser_principal" in nomes and "cid_principal" not in nomes
+    layout = (
+        "Coluna,Tamanho,Inicio,Fim,Tipo\nCO_PROCEDIMENTO,10,1,10,VARCHAR2\n"
+        "CO_CID,4,11,14,VARCHAR2\nST_PRINCIPAL,1,15,15,CHAR\nDT_COMPETENCIA,6,16,21,CHAR\n"
+    )
+    res, lake = _converter(
+        tmp_path, {"rl_procedimento_cid": (layout, "0101010010A00 S202610\n")}
+    )
+    assert (res.converted, res.errors) == (1, [])
+    esquema = pq.read_schema(_arquivo(lake, "rl_procedimento_cid"))
+    assert esquema.field("pode_ser_principal").type == pa.bool_()
+    assert "cid_principal" not in esquema.names
 
 
 def test_percentual_e_decimal_com_duas_casas_implicitas(tmp_path: Path) -> None:

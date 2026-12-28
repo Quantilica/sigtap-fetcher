@@ -8,7 +8,7 @@
 
 [dataset]
 id = "rl_procedimento_cid"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 max_invalid_frac = 0.0
 
@@ -43,12 +43,12 @@ chave_cruzamento = true
 descricao = "Código da CID-10; liga com tb_cid."
 
 [[coluna]]
-nome = "cid_principal"
+nome = "pode_ser_principal"
 nome_na_fonte = ["ST_PRINCIPAL"]
 tipo = "bool"
 verdadeiro = ["S"]
 falso = ["N"]
-descricao = "Se o CID pode ser o principal na solicitação do procedimento. Códigos e observações: S sim; N não."
+descricao = "Indicador sim/não: o CID pode ser o principal na solicitação do procedimento (`true`) ou só secundário (`false`). Não é o código do CID, que está em `codigo_cid`. Códigos e observações: S sim; N não."
 
 [[coluna]]
 nome = "data_competencia"
