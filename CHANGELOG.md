@@ -5,7 +5,7 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-28
 
 ### Adicionado
 
@@ -22,7 +22,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Mais rigor.** Uma coluna do layout fora do contrato, ou um valor que não converte (letra no lugar de dígito, flag que não é `S`/`N`, mais de 2 casas em valor monetário), faz a conversão da competência falhar com a coluna e exemplos; antes virava nulo em silêncio (valores) ou coluna nova (nomes).
 - O conversor deixa de decidir o tipo pelo layout (`_effective_kind`, `_frame_schema`, `_DTYPES`): entrega texto, com o ponto decimal posto nas colunas de escala implícita (`valor_*`, `percentual_*`), e o contrato tipa. O esquema do arquivo do ano não depende mais da união dos layouts dos membros (`_schema`): todo membro sai com as colunas do contrato, e a que o layout dele não traz fica nula (listada em `missing_columns` do rodapé).
 - `CONTRACT_VERSION` do módulo `lake` sai: a versão do contrato real faz o papel e reconverte o lake sozinha.
-- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`): os pisos são `quantilica-analytics>=0.24.0` (era 0.16.0) e `quantilica-core>=0.38.0` (era 0.24.0).
+- O índice próprio do pacote passa a vir antes do PyPI na resolução do `uv`: o que o índice hospeda vem só dele (um homônimo registrado no PyPI não é escolhido) e o que ele não hospeda cai no PyPI.
+- Publicação: a tag precisa ser a versão do `pyproject.toml` e a suíte (matriz completa, `pyright` bloqueante) tem de passar antes de compilar e publicar.
+- CI: o push e o PR rodam Python 3.12 e 3.14 (a matriz completa, com o 3.13, fica na tag e no agendamento); o `ruff` ganha teto de complexidade (o código que já passava do limite fica listado e a lista só diminui); os hooks de `pre-commit` e `pre-push` usam o `ruff` já instalado, sem `uv run`.
+- README e `docs/README.md` descrevem o Parquet tipado e o contrato de colunas.
 
 ### Corrigido
 
