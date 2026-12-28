@@ -39,7 +39,7 @@
       "periodo_fim": "2026"
     },
     {
-      "nome": "cid_principal",
+      "nome": "pode_ser_principal",
       "tipos": [
         "bool"
       ],

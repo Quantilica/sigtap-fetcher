@@ -75,18 +75,19 @@ As descrições seguem a planilha oficial de layout do ZIP ('DATASUS - Tabela de
 | `versao` | `versao` | inteiro | Versão da publicação: sufixo _v do nome do ZIP, no formato AAMMDDHHMM (data e hora em que o DATASUS gerou o arquivo); 0 quando o nome do ZIP não traz sufixo (competências de 2008-01 a 2009-04). Coluna do conversor. | — | 2008 a 2026 |
 | `codigo_procedimento` | `CO_PROCEDIMENTO` | texto | Código do procedimento, 10 dígitos: os seis primeiros dão grupo (2), subgrupo (2) e forma de organização (2); os quatro últimos identificam o procedimento dentro da forma de organização. | — | 2008 a 2026 |
 | `codigo_cid` | `CO_CID` | texto | Código da CID-10; liga com tb_cid. | — | 2008 a 2026 |
-| `cid_principal` | `ST_PRINCIPAL` | lógico | Se o CID pode ser o principal na solicitação do procedimento. Códigos e observações: S sim; N não. | — | 2008 a 2026 |
+| `pode_ser_principal` | `ST_PRINCIPAL` | lógico | Indicador sim/não: o CID pode ser o principal na solicitação do procedimento (`true`) ou só secundário (`false`). Não é o código do CID, que está em `codigo_cid`. Códigos e observações: S sim; N não. | — | 2008 a 2026 |
 | `data_competencia` | `DT_COMPETENCIA` | data | Competência de validade do registro (AAAAMM). Igual à coluna competencia em todas as linhas conferidas. | — | 2008 a 2026 |
 
 ## No lake
 
 - Dataset `sigtap/rl_procedimento_cid`, particionado por `ano` (inteiro); um arquivo Parquet por ano, `ano=AAAA/<tabela>.parquet`, com as linhas de todas as competências do ano. A competência de cada linha está em `competencia` (data do primeiro dia do mês); o Parquet não tem mais a coluna `mes`.
 - O conversor lê cada linha de largura fixa com o layout do próprio ZIP, aparando espaços nas pontas; campo em branco vira nulo e texto é decodificado de ISO-8859-1 para UTF-8.
-- O Parquet é tipado pelo contrato de colunas `contratos/rl_procedimento_cid.columns.toml` (versão 2): nomes, tipos, descrição e unidade de cada coluna estão nele e na tabela acima. Uma coluna do layout que o contrato não declara, ou um valor que não converte para o tipo, faz a conversão da competência falhar (a mensagem traz a coluna e exemplos); não há mais conversão silenciosa para nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
+- O Parquet é tipado pelo contrato de colunas `contratos/rl_procedimento_cid.columns.toml` (versão 3): nomes, tipos, descrição e unidade de cada coluna estão nele e na tabela acima. Uma coluna do layout que o contrato não declara, ou um valor que não converte para o tipo, faz a conversão da competência falhar (a mensagem traz a coluna e exemplos); não há mais conversão silenciosa para nulo. Os valores `9999` que a fonte usa como 'não se aplica' ficam como estão.
 - Linhas totalmente em branco são ignoradas. Se um ZIP traz mais de uma versão da mesma competência, só a de maior sufixo `_v` é convertida.
 - As colunas `versao` (inteiro de 64 bits, o sufixo `_v` do ZIP), `competencia` (data do primeiro dia do mês do ZIP; o ano coincide com a partição `ano`) e `_origem` são acrescentadas pelo conversor.
 - `data_competencia` é a coluna do arquivo, convertida para data (o primeiro dia do mês `AAAAMM`).
-- Nomes de antes do contrato (lake anterior ao contrato de colunas, até a reconstrução do lake): `dt_competencia` → `data_competencia`, `co_procedimento` → `codigo_procedimento`, `co_cid` → `codigo_cid`, `st_principal` → `cid_principal`. As colunas `competencia` e `versao` mantêm o nome; `competencia` passa de texto `AAAAMM` a data e os demais tipos também mudaram, como descrito acima. A coluna de membro `mes` (texto `MM`) deixa de existir: o mês está em `competencia`.
+- **`pode_ser_principal` é um sim/não, não o código do CID:** o código está em `codigo_cid`. Até a versão 0.9.0 a coluna se chamava `cid_principal`; o nome foi trocado porque outras fontes do lake usam `cid_principal` para o código do CID principal (texto). Quem lê o lake precisa reconstruir o dataset e trocar o nome nas consultas.
+- Nomes de antes do contrato (lake anterior ao contrato de colunas, até a reconstrução do lake): `dt_competencia` → `data_competencia`, `co_procedimento` → `codigo_procedimento`, `co_cid` → `codigo_cid`, `st_principal` → `pode_ser_principal`. As colunas `competencia` e `versao` mantêm o nome; `competencia` passa de texto `AAAAMM` a data e os demais tipos também mudaram, como descrito acima. A coluna de membro `mes` (texto `MM`) deixa de existir: o mês está em `competencia`.
 
 ## Cuidados de uso
 
@@ -102,9 +103,9 @@ Procedimentos com mais CIDs principais permitidos na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_procedimento, count(*) AS cids
+    SELECT codigo_procedimento, count(*) AS cids
     FROM read_parquet('lake/sigtap/rl_procedimento_cid/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611' AND st_principal = 'S'
+    WHERE competencia = DATE '2026-11-01' AND pode_ser_principal
     GROUP BY 1
     ORDER BY 2 DESC
     LIMIT 10
