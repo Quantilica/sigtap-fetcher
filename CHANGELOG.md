@@ -5,7 +5,7 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.10.0] - 2026-12-29
 
 ### Alterado
 - **BREAKING (para quem lê o lake): `cid_principal` de `rl_procedimento_cid` passa a `pode_ser_principal`.** A coluna é um indicador sim/não (`bool`, vindo de `ST_PRINCIPAL`: o CID pode ser o principal na solicitação do procedimento), não o código do CID, que está em `codigo_cid`; outras fontes do lake usam `cid_principal` para o código do CID principal, em texto. O tipo, os valores e o nome no layout do ZIP não mudam. `contract_version` sobe a 3, o que reconverte todos os arquivos de `rl_procedimento_cid` no próximo build; um lake gerado antes precisa ser reconstruído nesse dataset, e consultas que citam `cid_principal` nele passam a citar `pode_ser_principal`. As demais tabelas não mudam.
