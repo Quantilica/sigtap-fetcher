@@ -102,11 +102,11 @@ Grupos de habilitação da competência mais recente e quantos procedimentos usa
 import duckdb
 
 duckdb.sql("""
-    SELECT g.nu_grupo_habilitacao, g.no_grupo_habilitacao, count(DISTINCT x.co_procedimento) AS procedimentos
+    SELECT g.codigo_grupo_habilitacao, g.nome_grupo_habilitacao, count(DISTINCT x.codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_grupo_habilitacao/**/*.parquet', hive_partitioning = true, union_by_name = true) g
     LEFT JOIN read_parquet('lake/sigtap/rl_procedimento_habilitacao/**/*.parquet', hive_partitioning = true, union_by_name = true) x
-      ON x.competencia = g.competencia AND x.nu_grupo_habilitacao = g.nu_grupo_habilitacao
-    WHERE g.competencia = '202611'
+      ON x.competencia = g.competencia AND x.codigo_grupo_habilitacao = g.codigo_grupo_habilitacao
+    WHERE g.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
 """).show()

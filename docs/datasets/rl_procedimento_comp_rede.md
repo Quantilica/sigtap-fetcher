@@ -101,9 +101,9 @@ Procedimentos por componente de rede na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_componente_rede, count(*) AS procedimentos
+    SELECT codigo_componente_rede, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_comp_rede/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
     GROUP BY 1
     ORDER BY 1
 """).show()

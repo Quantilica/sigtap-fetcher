@@ -103,13 +103,13 @@ As formas de organização com mais procedimentos na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT f.co_grupo || f.co_sub_grupo || f.co_forma_organizacao AS forma,
-           f.no_forma_organizacao, count(*) AS procedimentos
+    SELECT f.codigo_grupo || f.codigo_sub_grupo || f.codigo_forma_organizacao AS forma,
+           f.nome_forma_organizacao, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true) p
     JOIN read_parquet('lake/sigtap/tb_forma_organizacao/**/*.parquet', hive_partitioning = true, union_by_name = true) f
       ON f.competencia = p.competencia
-     AND f.co_grupo || f.co_sub_grupo || f.co_forma_organizacao = substr(p.co_procedimento, 1, 6)
-    WHERE p.competencia = '202611'
+     AND f.codigo_grupo || f.codigo_sub_grupo || f.codigo_forma_organizacao = substr(p.codigo_procedimento, 1, 6)
+    WHERE p.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

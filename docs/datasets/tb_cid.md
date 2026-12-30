@@ -111,9 +111,9 @@ Quantidade de CIDs por tipo de agravo na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT tp_agravo, count(*) AS cids
+    SELECT tipo_agravo, count(*) AS cids
     FROM read_parquet('lake/sigtap/tb_cid/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
     GROUP BY 1
     ORDER BY 1
 """).show()

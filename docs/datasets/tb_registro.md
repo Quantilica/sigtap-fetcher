@@ -102,11 +102,11 @@ Procedimentos por instrumento de registro na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT r.co_registro, r.no_registro, count(*) AS procedimentos
+    SELECT r.codigo_registro, r.nome_registro, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_registro/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_registro/**/*.parquet', hive_partitioning = true, union_by_name = true) r
-      ON r.competencia = x.competencia AND r.co_registro = x.co_registro
-    WHERE x.competencia = '202611'
+      ON r.competencia = x.competencia AND r.codigo_registro = x.codigo_registro
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

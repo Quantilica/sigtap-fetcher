@@ -103,9 +103,9 @@ import duckdb
 duckdb.sql("""
     SELECT count(*) AS procedimentos
     FROM (
-      SELECT co_procedimento
+      SELECT codigo_procedimento
       FROM read_parquet('lake/sigtap/rl_procedimento_registro/**/*.parquet', hive_partitioning = true, union_by_name = true)
-      WHERE competencia = '202611'
+      WHERE competencia = DATE '2026-11-01'
       GROUP BY 1 HAVING count(*) > 1
     )
 """).show()

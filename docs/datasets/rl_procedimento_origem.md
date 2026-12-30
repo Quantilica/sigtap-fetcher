@@ -101,9 +101,9 @@ Procedimentos novos e a sua origem na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_procedimento, co_procedimento_origem
+    SELECT codigo_procedimento, codigo_procedimento_origem
     FROM read_parquet('lake/sigtap/rl_procedimento_origem/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
     ORDER BY 1
 """).show()
 ```

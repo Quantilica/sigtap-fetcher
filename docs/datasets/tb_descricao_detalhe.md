@@ -101,11 +101,11 @@ Atributos de detalhe da competência mais recente sem descrição longa.
 import duckdb
 
 duckdb.sql("""
-    SELECT d.co_detalhe, d.no_detalhe
+    SELECT d.codigo_detalhe, d.nome_detalhe
     FROM read_parquet('lake/sigtap/tb_detalhe/**/*.parquet', hive_partitioning = true, union_by_name = true) d
     LEFT JOIN read_parquet('lake/sigtap/tb_descricao_detalhe/**/*.parquet', hive_partitioning = true, union_by_name = true) x
-      ON x.competencia = d.competencia AND x.co_detalhe = d.co_detalhe
-    WHERE d.competencia = '202611' AND x.co_detalhe IS NULL
+      ON x.competencia = d.competencia AND x.codigo_detalhe = d.codigo_detalhe
+    WHERE d.competencia = DATE '2026-11-01' AND x.codigo_detalhe IS NULL
     ORDER BY 1
 """).show()
 ```

@@ -107,9 +107,9 @@ A quantidade de códigos TUSS e a presença do código sem mapeamento, na compet
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS codigos, count(*) FILTER (WHERE co_tuss = '00000000') AS sem_mapeamento
+    SELECT count(*) AS codigos, count(*) FILTER (WHERE codigo_tuss = '00000000') AS sem_mapeamento
     FROM read_parquet('lake/sigtap/tb_tuss/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
 """).show()
 ```
 

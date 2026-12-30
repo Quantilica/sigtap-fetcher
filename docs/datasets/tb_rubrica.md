@@ -102,11 +102,11 @@ Procedimentos por rubrica na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT r.co_rubrica, r.no_rubrica, count(*) AS procedimentos
+    SELECT r.codigo_rubrica, r.nome_rubrica, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true) p
     JOIN read_parquet('lake/sigtap/tb_rubrica/**/*.parquet', hive_partitioning = true, union_by_name = true) r
-      ON r.competencia = p.competencia AND r.co_rubrica = p.co_rubrica
-    WHERE p.competencia = '202611'
+      ON r.competencia = p.competencia AND r.codigo_rubrica = p.codigo_rubrica
+    WHERE p.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

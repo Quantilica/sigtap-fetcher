@@ -108,9 +108,9 @@ Procedimentos com mais procedimentos compatíveis (tipo 1) na competência mais 
 import duckdb
 
 duckdb.sql("""
-    SELECT co_procedimento_principal, count(*) AS compativeis
+    SELECT codigo_procedimento_principal, count(*) AS compativeis
     FROM read_parquet('lake/sigtap/rl_procedimento_compativel/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611' AND tp_compatibilidade = '1'
+    WHERE competencia = DATE '2026-11-01' AND tipo_compatibilidade = '1'
     GROUP BY 1
     ORDER BY 2 DESC
     LIMIT 10

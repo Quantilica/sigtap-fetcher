@@ -102,11 +102,11 @@ Procedimentos por modalidade de atendimento na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT m.co_modalidade, m.no_modalidade, count(*) AS procedimentos
+    SELECT m.codigo_modalidade, m.nome_modalidade, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_modalidade/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_modalidade/**/*.parquet', hive_partitioning = true, union_by_name = true) m
-      ON m.competencia = x.competencia AND m.co_modalidade = x.co_modalidade
-    WHERE x.competencia = '202611'
+      ON m.competencia = x.competencia AND m.codigo_modalidade = x.codigo_modalidade
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

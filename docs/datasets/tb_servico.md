@@ -101,11 +101,11 @@ Serviços exigidos por mais procedimentos na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT s.co_servico, s.no_servico, count(DISTINCT x.co_procedimento) AS procedimentos
+    SELECT s.codigo_servico, s.nome_servico, count(DISTINCT x.codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_servico/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_servico/**/*.parquet', hive_partitioning = true, union_by_name = true) s
-      ON s.competencia = x.competencia AND s.co_servico = x.co_servico
-    WHERE x.competencia = '202611'
+      ON s.competencia = x.competencia AND s.codigo_servico = x.codigo_servico
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

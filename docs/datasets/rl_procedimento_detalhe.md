@@ -101,9 +101,9 @@ Procedimentos com mais atributos de detalhe na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_procedimento, count(*) AS detalhes
+    SELECT codigo_procedimento, count(*) AS detalhes
     FROM read_parquet('lake/sigtap/rl_procedimento_detalhe/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
     GROUP BY 1
     ORDER BY 2 DESC
     LIMIT 10

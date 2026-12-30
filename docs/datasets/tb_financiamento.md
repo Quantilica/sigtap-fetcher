@@ -102,11 +102,11 @@ Quantidade de procedimentos por tipo de financiamento na competência mais recen
 import duckdb
 
 duckdb.sql("""
-    SELECT f.co_financiamento, f.no_financiamento, count(*) AS procedimentos
+    SELECT f.codigo_financiamento, f.nome_financiamento, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true) p
     JOIN read_parquet('lake/sigtap/tb_financiamento/**/*.parquet', hive_partitioning = true, union_by_name = true) f
-      ON f.competencia = p.competencia AND f.co_financiamento = p.co_financiamento
-    WHERE p.competencia = '202611'
+      ON f.competencia = p.competencia AND f.codigo_financiamento = p.codigo_financiamento
+    WHERE p.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

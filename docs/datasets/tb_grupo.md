@@ -102,11 +102,11 @@ Procedimentos ativos por grupo na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT g.co_grupo, g.no_grupo, count(*) AS procedimentos
+    SELECT g.codigo_grupo, g.nome_grupo, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true) p
     JOIN read_parquet('lake/sigtap/tb_grupo/**/*.parquet', hive_partitioning = true, union_by_name = true) g
-      ON g.competencia = p.competencia AND g.co_grupo = substr(p.co_procedimento, 1, 2)
-    WHERE p.competencia = '202611'
+      ON g.competencia = p.competencia AND g.codigo_grupo = substr(p.codigo_procedimento, 1, 2)
+    WHERE p.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

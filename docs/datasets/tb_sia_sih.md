@@ -103,12 +103,12 @@ Procedimentos antigos por tipo e quantos têm correspondente na tabela atual.
 import duckdb
 
 duckdb.sql("""
-    SELECT s.tp_procedimento, count(*) AS antigos, count(DISTINCT r.co_procedimento_sia_sih) AS com_correspondente
+    SELECT s.tipo_procedimento, count(*) AS antigos, count(DISTINCT r.codigo_procedimento_sia_sih) AS com_correspondente
     FROM read_parquet('lake/sigtap/tb_sia_sih/**/*.parquet', hive_partitioning = true, union_by_name = true) s
     LEFT JOIN read_parquet('lake/sigtap/rl_procedimento_sia_sih/**/*.parquet', hive_partitioning = true, union_by_name = true) r
       ON r.competencia = s.competencia
-     AND r.co_procedimento_sia_sih = s.co_procedimento_sia_sih AND r.tp_procedimento = s.tp_procedimento
-    WHERE s.competencia = '202611'
+     AND r.codigo_procedimento_sia_sih = s.codigo_procedimento_sia_sih AND r.tipo_procedimento = s.tipo_procedimento
+    WHERE s.competencia = DATE '2026-11-01'
     GROUP BY 1
 """).show()
 ```

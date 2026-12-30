@@ -136,10 +136,10 @@ Valor ambulatorial médio (SA) dos procedimentos de média e alta complexidade c
 import duckdb
 
 duckdb.sql("""
-    SELECT substr(co_procedimento, 1, 2) AS grupo, count(*) AS procedimentos,
-           round(avg(vl_sa), 2) AS vl_sa_medio
+    SELECT substr(codigo_procedimento, 1, 2) AS grupo, count(*) AS procedimentos,
+           round(avg(valor_servico_ambulatorial), 2) AS vl_sa_medio
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611' AND tp_complexidade IN ('2', '3') AND vl_sa > 0
+    WHERE competencia = DATE '2026-11-01' AND tipo_complexidade IN ('2', '3') AND valor_servico_ambulatorial > 0
     GROUP BY 1
     ORDER BY 1
 """).show()

@@ -101,11 +101,11 @@ As ocupações com mais procedimentos autorizados na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT o.co_ocupacao, o.no_ocupacao, count(*) AS procedimentos
+    SELECT o.codigo_ocupacao, o.nome_ocupacao, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_ocupacao/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_ocupacao/**/*.parquet', hive_partitioning = true, union_by_name = true) o
-      ON o.competencia = x.competencia AND o.co_ocupacao = x.co_ocupacao
-    WHERE x.competencia = '202611'
+      ON o.competencia = x.competencia AND o.codigo_ocupacao = x.codigo_ocupacao
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

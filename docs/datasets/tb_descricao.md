@@ -105,8 +105,8 @@ duckdb.sql("""
     SELECT count(*) AS sem_descricao
     FROM read_parquet('lake/sigtap/tb_procedimento/**/*.parquet', hive_partitioning = true, union_by_name = true) p
     LEFT JOIN read_parquet('lake/sigtap/tb_descricao/**/*.parquet', hive_partitioning = true, union_by_name = true) d
-      ON d.competencia = p.competencia AND d.co_procedimento = p.co_procedimento
-    WHERE p.competencia = '202611' AND d.co_procedimento IS NULL
+      ON d.competencia = p.competencia AND d.codigo_procedimento = p.codigo_procedimento
+    WHERE p.competencia = DATE '2026-11-01' AND d.codigo_procedimento IS NULL
 """).show()
 ```
 

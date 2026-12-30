@@ -101,11 +101,11 @@ Quantos procedimentos têm cada atributo de detalhe na competência mais recente
 import duckdb
 
 duckdb.sql("""
-    SELECT d.co_detalhe, d.no_detalhe, count(*) AS procedimentos
+    SELECT d.codigo_detalhe, d.nome_detalhe, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_detalhe/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_detalhe/**/*.parquet', hive_partitioning = true, union_by_name = true) d
-      ON d.competencia = x.competencia AND d.co_detalhe = x.co_detalhe
-    WHERE x.competencia = '202611'
+      ON d.competencia = x.competencia AND d.codigo_detalhe = x.codigo_detalhe
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

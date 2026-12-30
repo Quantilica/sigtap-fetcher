@@ -101,11 +101,11 @@ Componentes de rede por rede de atenção na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT r.co_rede_atencao, r.no_rede_atencao, count(*) AS componentes
+    SELECT r.codigo_rede_atencao, r.nome_rede_atencao, count(*) AS componentes
     FROM read_parquet('lake/sigtap/tb_componente_rede/**/*.parquet', hive_partitioning = true, union_by_name = true) c
     JOIN read_parquet('lake/sigtap/tb_rede_atencao/**/*.parquet', hive_partitioning = true, union_by_name = true) r
-      ON r.competencia = c.competencia AND r.co_rede_atencao = c.co_rede_atencao
-    WHERE c.competencia = '202611'
+      ON r.competencia = c.competencia AND r.codigo_rede_atencao = c.codigo_rede_atencao
+    WHERE c.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

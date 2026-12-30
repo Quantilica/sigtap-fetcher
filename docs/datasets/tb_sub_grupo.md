@@ -102,9 +102,9 @@ Quantidade de subgrupos por grupo na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_grupo, count(*) AS subgrupos
+    SELECT codigo_grupo, count(*) AS subgrupos
     FROM read_parquet('lake/sigtap/tb_sub_grupo/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
     GROUP BY 1
     ORDER BY 1
 """).show()

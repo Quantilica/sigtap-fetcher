@@ -107,11 +107,11 @@ Procedimentos por tipo de leito na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT l.co_tipo_leito, l.no_tipo_leito, count(*) AS procedimentos
+    SELECT l.codigo_tipo_leito, l.nome_tipo_leito, count(*) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_leito/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_tipo_leito/**/*.parquet', hive_partitioning = true, union_by_name = true) l
-      ON l.competencia = x.competencia AND l.co_tipo_leito = x.co_tipo_leito
-    WHERE x.competencia = '202611'
+      ON l.competencia = x.competencia AND l.codigo_tipo_leito = x.codigo_tipo_leito
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

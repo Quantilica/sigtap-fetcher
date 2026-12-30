@@ -102,11 +102,11 @@ Quantas classificações cada serviço tem na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT s.co_servico, s.no_servico, count(*) AS classificacoes
+    SELECT s.codigo_servico, s.nome_servico, count(*) AS classificacoes
     FROM read_parquet('lake/sigtap/tb_servico_classificacao/**/*.parquet', hive_partitioning = true, union_by_name = true) c
     JOIN read_parquet('lake/sigtap/tb_servico/**/*.parquet', hive_partitioning = true, union_by_name = true) s
-      ON s.competencia = c.competencia AND s.co_servico = c.co_servico
-    WHERE c.competencia = '202611'
+      ON s.competencia = c.competencia AND s.codigo_servico = c.codigo_servico
+    WHERE c.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

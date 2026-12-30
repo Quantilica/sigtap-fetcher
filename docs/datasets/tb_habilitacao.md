@@ -101,11 +101,11 @@ Habilitações exigidas por mais procedimentos na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT h.co_habilitacao, h.no_habilitacao, count(DISTINCT x.co_procedimento) AS procedimentos
+    SELECT h.codigo_habilitacao, h.nome_habilitacao, count(DISTINCT x.codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_habilitacao/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_habilitacao/**/*.parquet', hive_partitioning = true, union_by_name = true) h
-      ON h.competencia = x.competencia AND h.co_habilitacao = x.co_habilitacao
-    WHERE x.competencia = '202611'
+      ON h.competencia = x.competencia AND h.codigo_habilitacao = x.codigo_habilitacao
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

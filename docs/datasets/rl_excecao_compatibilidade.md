@@ -107,7 +107,7 @@ import duckdb
 duckdb.sql("""
     SELECT *
     FROM read_parquet('lake/sigtap/rl_excecao_compatibilidade/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
+    WHERE competencia = DATE '2026-11-01'
 """).show()
 ```
 

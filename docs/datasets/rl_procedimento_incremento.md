@@ -107,10 +107,10 @@ Maiores incrementos percentuais ambulatoriais na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT co_procedimento, co_habilitacao, vl_percentual_sa
+    SELECT codigo_procedimento, codigo_habilitacao, percentual_servico_ambulatorial
     FROM read_parquet('lake/sigtap/rl_procedimento_incremento/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611'
-    ORDER BY vl_percentual_sa DESC
+    WHERE competencia = DATE '2026-11-01'
+    ORDER BY percentual_servico_ambulatorial DESC
     LIMIT 10
 """).show()
 ```

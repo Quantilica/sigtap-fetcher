@@ -101,11 +101,11 @@ Itens da RENASES com mais procedimentos associados na competência mais recente.
 import duckdb
 
 duckdb.sql("""
-    SELECT r.co_renases, r.no_renases, count(DISTINCT x.co_procedimento) AS procedimentos
+    SELECT r.codigo_renases, r.nome_renases, count(DISTINCT x.codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_renases/**/*.parquet', hive_partitioning = true, union_by_name = true) x
     JOIN read_parquet('lake/sigtap/tb_renases/**/*.parquet', hive_partitioning = true, union_by_name = true) r
-      ON r.competencia = x.competencia AND r.co_renases = x.co_renases
-    WHERE x.competencia = '202611'
+      ON r.competencia = x.competencia AND r.codigo_renases = x.codigo_renases
+    WHERE x.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 3 DESC
     LIMIT 10

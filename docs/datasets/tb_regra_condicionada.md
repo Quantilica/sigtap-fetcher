@@ -101,11 +101,11 @@ Regras condicionadas da competência mais recente e a quantidade de procedimento
 import duckdb
 
 duckdb.sql("""
-    SELECT r.co_regra_condicionada, r.no_regra_condicionada, count(x.co_procedimento) AS procedimentos
+    SELECT r.codigo_regra_condicionada, r.nome_regra_condicionada, count(x.codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/tb_regra_condicionada/**/*.parquet', hive_partitioning = true, union_by_name = true) r
     LEFT JOIN read_parquet('lake/sigtap/rl_procedimento_regra_cond/**/*.parquet', hive_partitioning = true, union_by_name = true) x
-      ON x.competencia = r.competencia AND x.co_regra_condicionada = r.co_regra_condicionada
-    WHERE r.competencia = '202611'
+      ON x.competencia = r.competencia AND x.codigo_regra_condicionada = r.codigo_regra_condicionada
+    WHERE r.competencia = DATE '2026-11-01'
     GROUP BY 1, 2
     ORDER BY 1
 """).show()

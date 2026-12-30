@@ -102,9 +102,9 @@ Procedimentos com exigência de grupo de habilitação na competência mais rece
 import duckdb
 
 duckdb.sql("""
-    SELECT nu_grupo_habilitacao, count(DISTINCT co_procedimento) AS procedimentos
+    SELECT codigo_grupo_habilitacao, count(DISTINCT codigo_procedimento) AS procedimentos
     FROM read_parquet('lake/sigtap/rl_procedimento_habilitacao/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE competencia = '202611' AND nu_grupo_habilitacao IS NOT NULL
+    WHERE competencia = DATE '2026-11-01' AND codigo_grupo_habilitacao IS NOT NULL
     GROUP BY 1
     ORDER BY 2 DESC
     LIMIT 10
