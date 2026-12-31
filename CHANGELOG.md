@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Removido
+
+- Módulo interno `sigtap_fetcher._catalog_base`, que nada importava (o catálogo está em `catalog.py`).
+
 ## [0.10.0] - 2026-12-29
 
 ### Alterado
