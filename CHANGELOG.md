@@ -9,6 +9,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Removido
 
+- **`SigtapClient.download_file`**, sem chamador: o download é feito pelo `FetcherApp` com o cliente FTP do `quantilica-core`. **Quebra a API pública** para quem o chamava de fora do pacote.
 - Módulo interno `sigtap_fetcher._catalog_base`, que nada importava (o catálogo está em `catalog.py`).
 
 ## [0.10.0] - 2026-12-29

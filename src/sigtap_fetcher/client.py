@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
-from pathlib import Path
 from typing import Any
 
 from quantilica.core.exceptions import FetchError
@@ -60,7 +59,7 @@ def parse_list_line(
 
 
 class SigtapClient:
-    """Client for discovering and downloading SIGTAP archives from DATASUS FTP."""
+    """Client for discovering SIGTAP archives on the DATASUS FTP."""
 
     def __init__(
         self,
@@ -127,14 +126,3 @@ class SigtapClient:
                 ", ".join(sorted(sem_padrao)[:_EXEMPLOS]),
             )
         return results
-
-    def download_file(self, remote_filename: str, destination: Path) -> Path:
-        """Download single archive with manifest."""
-        remote_path = f"{self.ftp_dir}/{remote_filename}"
-        return self.client.download_with_manifest(
-            remote_path,
-            destination,
-            source_id="sigtap",
-            dataset_id="tabelas",
-            producer="sigtap-fetcher",
-        )
