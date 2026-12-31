@@ -25,8 +25,6 @@ import os
 import zipfile
 from contextlib import ExitStack
 from dataclasses import dataclass
-from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import Any, cast
 
@@ -45,6 +43,7 @@ try:
         output_id,
         sha256_file,
     )
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.lake_nomes import chave_de_casamento
     from quantilica.analytics.lake_tipos import TiposError, conform_polars
     from quantilica.analytics.schema import DataContract, parse_type
@@ -86,7 +85,6 @@ CONTRACT_SUFFIX = ".columns.toml"
 ESCALA_IMPLICITA = {name: 2 for name in (*MONEY_COLUMNS, *PERCENT_COLUMNS)}
 
 
-@cache
 def contrato(tabela: str) -> DataContract:
     """Contrato de colunas empacotado de ``tabela`` (em cache).
 
@@ -97,21 +95,13 @@ def contrato(tabela: str) -> DataContract:
         FileNotFoundError: A tabela não tem contrato empacotado.
         ContratoInvalido: O contrato quebra as regras de um contrato tipado.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{tabela}{CONTRACT_SUFFIX}"
+    return load_packaged_contract(
+        CONTRACTS_PACKAGE, tabela, directory=CONTRACTS_DIR, suffix=CONTRACT_SUFFIX
     )
-    if not resource.is_file():
-        raise FileNotFoundError(f"sem contrato de colunas empacotado para {tabela!r}")
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
 
 
-def _uma_linha(exc: BaseException, limite: int = 900) -> str:
-    """A mensagem de erro em uma linha, sem perder a coluna e os exemplos do motor."""
-    partes = [linha.strip() for linha in str(exc).splitlines() if linha.strip()]
-    texto = " ".join(partes) if partes else repr(exc)
-    return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+#: Corte, em caracteres, da mensagem de erro no relatório da conversão.
+ERROR_LIMIT = 900
 
 
 def _periodo(comp: str) -> str:
@@ -324,7 +314,7 @@ def conformar(frame: pl.DataFrame, tabela: str) -> pl.DataFrame:
     try:
         return cast("pl.DataFrame", conform_polars(frame, contrato(tabela)).data)
     except TiposError as exc:
-        raise ValueError(_uma_linha(exc)) from exc
+        raise ValueError(one_line(exc, ERROR_LIMIT)) from exc
 
 
 def _competencia_e_versao(path: Path) -> tuple[str, int] | None:
@@ -816,7 +806,7 @@ class _Conversao:
             out = writer.write_group(tabela, grupo, schema=esquema, **opcoes)
         except Exception as exc:
             res.errors.append(
-                f"Erro em {SOURCE_ID}/{tabela} ano={ano}: {_uma_linha(exc)}"
+                f"Erro em {SOURCE_ID}/{tabela} ano={ano}: {one_line(exc, ERROR_LIMIT)}"
             )
             return
         res.converted += len(contaveis & set(out.written))
